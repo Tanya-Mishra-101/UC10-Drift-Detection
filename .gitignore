@@ -1,0 +1,28 @@
+# Credentials and local AWS config - never commit
+.aws/
+*.pem
+*.key
+.env
+.env.*
+credentials
+
+# Raw AWS output can contain unmasked account IDs
+evidence/raw/*
+!evidence/raw/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Build artifacts
+build/
+*.zip
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+aws/
