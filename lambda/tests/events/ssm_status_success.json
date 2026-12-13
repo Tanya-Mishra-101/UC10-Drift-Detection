@@ -1,0 +1,22 @@
+{
+  "version": "0",
+  "id": "ffffffff-0000-1111-2222-333333333333",
+  "detail-type": "EC2 Automation Execution Status-change Notification",
+  "source": "aws.ssm",
+  "account": "123456789012",
+  "time": "2026-12-14T10:02:00Z",
+  "region": "ap-south-1",
+  "resources": [
+    "arn:aws:ssm:ap-south-1:123456789012:automation-execution/a1b2c3d4-0000-1111-2222-333344445555"
+  ],
+  "detail": {
+    "ExecutedBy": "arn:aws:sts::123456789012:assumed-role/uc10-remediation-orchestrator-role/uc10-remediation-orchestrator",
+    "StartTime": "Dec 14, 2026 10:01:00 AM",
+    "Definition": "uc10-remediate-unrestricted-ssh",
+    "DefinitionVersion": 1.0,
+    "ExecutionId": "a1b2c3d4-0000-1111-2222-333344445555",
+    "EndTime": "Dec 14, 2026 10:01:40 AM",
+    "Status": "Success",
+    "Time": 1797242500000.0
+  }
+}

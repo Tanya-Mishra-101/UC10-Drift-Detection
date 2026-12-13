@@ -1,0 +1,47 @@
+{
+  "version": "0",
+  "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+  "detail-type": "Config Rules Compliance Change",
+  "source": "aws.config",
+  "account": "123456789012",
+  "time": "2026-12-14T10:00:00Z",
+  "region": "ap-south-1",
+  "resources": [],
+  "detail": {
+    "resourceId": "sg-0123456789abcdef0",
+    "awsRegion": "ap-south-1",
+    "awsAccountId": "123456789012",
+    "configRuleName": "uc10-restricted-ssh",
+    "recordVersion": "1.0",
+    "configRuleARN": "arn:aws:config:ap-south-1:123456789012:config-rule/config-rule-abc123",
+    "messageType": "ComplianceChangeNotification",
+    "newEvaluationResult": {
+      "evaluationResultIdentifier": {
+        "evaluationResultQualifier": {
+          "configRuleName": "uc10-restricted-ssh",
+          "resourceType": "AWS::EC2::SecurityGroup",
+          "resourceId": "sg-0123456789abcdef0"
+        },
+        "orderingTimestamp": "2026-12-14T09:59:30.000Z"
+      },
+      "complianceType": "COMPLIANT",
+      "resultRecordedTime": "2026-12-14T09:59:45.000Z",
+      "configRuleInvokedTime": "2026-12-14T09:59:40.000Z"
+    },
+    "oldEvaluationResult": {
+      "evaluationResultIdentifier": {
+        "evaluationResultQualifier": {
+          "configRuleName": "uc10-restricted-ssh",
+          "resourceType": "AWS::EC2::SecurityGroup",
+          "resourceId": "sg-0123456789abcdef0"
+        },
+        "orderingTimestamp": "2026-12-14T08:00:00.000Z"
+      },
+      "complianceType": "NON_COMPLIANT",
+      "resultRecordedTime": "2026-12-14T08:00:10.000Z",
+      "configRuleInvokedTime": "2026-12-14T08:00:05.000Z"
+    },
+    "notificationCreationTime": "2026-12-14T09:59:46.000Z",
+    "resourceType": "AWS::EC2::SecurityGroup"
+  }
+}

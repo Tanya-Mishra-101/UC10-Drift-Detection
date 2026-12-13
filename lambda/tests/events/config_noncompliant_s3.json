@@ -1,0 +1,47 @@
+{
+  "version": "0",
+  "id": "66666666-7777-8888-9999-000000000000",
+  "detail-type": "Config Rules Compliance Change",
+  "source": "aws.config",
+  "account": "123456789012",
+  "time": "2026-12-14T10:00:00Z",
+  "region": "ap-south-1",
+  "resources": [],
+  "detail": {
+    "resourceId": "uc10-target-123456789012-ap-south-1",
+    "awsRegion": "ap-south-1",
+    "awsAccountId": "123456789012",
+    "configRuleName": "uc10-s3-bucket-public-read-prohibited",
+    "recordVersion": "1.0",
+    "configRuleARN": "arn:aws:config:ap-south-1:123456789012:config-rule/config-rule-abc123",
+    "messageType": "ComplianceChangeNotification",
+    "newEvaluationResult": {
+      "evaluationResultIdentifier": {
+        "evaluationResultQualifier": {
+          "configRuleName": "uc10-s3-bucket-public-read-prohibited",
+          "resourceType": "AWS::S3::Bucket",
+          "resourceId": "uc10-target-123456789012-ap-south-1"
+        },
+        "orderingTimestamp": "2026-12-14T09:59:30.000Z"
+      },
+      "complianceType": "NON_COMPLIANT",
+      "resultRecordedTime": "2026-12-14T09:59:45.000Z",
+      "configRuleInvokedTime": "2026-12-14T09:59:40.000Z"
+    },
+    "oldEvaluationResult": {
+      "evaluationResultIdentifier": {
+        "evaluationResultQualifier": {
+          "configRuleName": "uc10-s3-bucket-public-read-prohibited",
+          "resourceType": "AWS::S3::Bucket",
+          "resourceId": "uc10-target-123456789012-ap-south-1"
+        },
+        "orderingTimestamp": "2026-12-14T08:00:00.000Z"
+      },
+      "complianceType": "COMPLIANT",
+      "resultRecordedTime": "2026-12-14T08:00:10.000Z",
+      "configRuleInvokedTime": "2026-12-14T08:00:05.000Z"
+    },
+    "notificationCreationTime": "2026-12-14T09:59:46.000Z",
+    "resourceType": "AWS::S3::Bucket"
+  }
+}
