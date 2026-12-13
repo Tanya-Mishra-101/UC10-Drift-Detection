@@ -1,0 +1,46 @@
+{
+    "ConfigRules": [
+        {
+            "ConfigRuleName": "uc10-restricted-ssh",
+            "ConfigRuleArn": "arn:aws:config:ap-south-1:********0967:config-rule/config-rule-ezjvac",
+            "ConfigRuleId": "config-rule-ezjvac",
+            "Description": "Security groups must not allow SSH (TCP 22) from 0.0.0.0/0 or ::/0.",
+            "Scope": {
+                "TagKey": "AutoRemediate",
+                "TagValue": "true"
+            },
+            "Source": {
+                "Owner": "AWS",
+                "SourceIdentifier": "INCOMING_SSH_DISABLED"
+            },
+            "ConfigRuleState": "ACTIVE",
+            "EvaluationModes": [
+                {
+                    "Mode": "DETECTIVE"
+                }
+            ],
+            "RuleEvaluationVisibility": "EXTERNAL"
+        },
+        {
+            "ConfigRuleName": "uc10-s3-bucket-public-read-prohibited",
+            "ConfigRuleArn": "arn:aws:config:ap-south-1:********0967:config-rule/config-rule-asnfna",
+            "ConfigRuleId": "config-rule-asnfna",
+            "Description": "S3 buckets must not allow public read access.",
+            "Scope": {
+                "TagKey": "AutoRemediate",
+                "TagValue": "true"
+            },
+            "Source": {
+                "Owner": "AWS",
+                "SourceIdentifier": "S3_BUCKET_PUBLIC_READ_PROHIBITED"
+            },
+            "ConfigRuleState": "ACTIVE",
+            "EvaluationModes": [
+                {
+                    "Mode": "DETECTIVE"
+                }
+            ],
+            "RuleEvaluationVisibility": "EXTERNAL"
+        }
+    ]
+}

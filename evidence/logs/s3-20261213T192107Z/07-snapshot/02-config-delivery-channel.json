@@ -1,0 +1,11 @@
+{
+    "DeliveryChannels": [
+        {
+            "name": "uc10-delivery-channel",
+            "s3BucketName": "uc10-config-********0967-ap-south-1",
+            "configSnapshotDeliveryProperties": {
+                "deliveryFrequency": "TwentyFour_Hours"
+            }
+        }
+    ]
+}

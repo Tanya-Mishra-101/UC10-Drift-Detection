@@ -1,0 +1,6 @@
+{"groupId": "sg-0de84f071118d8592", "removed": ["sgr-05b3a947a9cf402b6"], "summary": "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved."}	
+	{"groupId": "sg-0de84f071118d8592", "result": "VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0."}	
+	{"groupId": "sg-0de84f071118d8592", "removed": ["sgr-05919b64674657179"], "summary": "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved."}	
+	{"groupId": "sg-0de84f071118d8592", "result": "VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0."}	
+	{"groupId": "sg-0de84f071118d8592", "removed": [], "summary": "Removed 0 open SSH rule(s) from sg-0de84f071118d8592; 2 other ingress rule(s) and all egress rules preserved."}	
+

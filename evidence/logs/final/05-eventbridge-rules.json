@@ -1,0 +1,90 @@
+{
+    "Name": "uc10-config-noncompliant",
+    "Arn": "arn:aws:events:ap-south-1:********0967:rule/uc10-config-noncompliant",
+    "EventPattern": "{\"detail-type\":[\"Config Rules Compliance Change\"],\"source\":[\"aws.config\"],\"detail\":{\"configRuleName\":[\"uc10-restricted-ssh\",\"uc10-s3-bucket-public-read-prohibited\"],\"messageType\":[\"ComplianceChangeNotification\"],\"newEvaluationResult\":{\"complianceType\":[\"NON_COMPLIANT\"]}}}",
+    "State": "ENABLED",
+    "Description": "NON_COMPLIANT results from the project's Config rules -> remediation orchestrator.",
+    "EventBusName": "default",
+    "CreatedBy": "********0967"
+}
+{
+    "Targets": [
+        {
+            "Id": "orchestrator",
+            "Arn": "arn:aws:lambda:ap-south-1:********0967:function:uc10-remediation-orchestrator",
+            "DeadLetterConfig": {
+                "Arn": "arn:aws:sqs:ap-south-1:********0967:uc10-remediation-dlq"
+            },
+            "RetryPolicy": {
+                "MaximumRetryAttempts": 8,
+                "MaximumEventAgeInSeconds": 3600
+            }
+        }
+    ]
+}
+{
+    "Name": "uc10-config-compliance-restored",
+    "Arn": "arn:aws:events:ap-south-1:********0967:rule/uc10-config-compliance-restored",
+    "EventPattern": "{\"detail-type\":[\"Config Rules Compliance Change\"],\"source\":[\"aws.config\"],\"detail\":{\"configRuleName\":[\"uc10-restricted-ssh\",\"uc10-s3-bucket-public-read-prohibited\"],\"messageType\":[\"ComplianceChangeNotification\"],\"newEvaluationResult\":{\"complianceType\":[\"COMPLIANT\"]},\"oldEvaluationResult\":{\"complianceType\":[\"NON_COMPLIANT\"]}}}",
+    "State": "ENABLED",
+    "Description": "NON_COMPLIANT -> COMPLIANT transitions -> notifier.",
+    "EventBusName": "default",
+    "CreatedBy": "********0967"
+}
+{
+    "Targets": [
+        {
+            "Id": "notifier",
+            "Arn": "arn:aws:lambda:ap-south-1:********0967:function:uc10-notifier",
+            "DeadLetterConfig": {
+                "Arn": "arn:aws:sqs:ap-south-1:********0967:uc10-remediation-dlq"
+            },
+            "RetryPolicy": {
+                "MaximumRetryAttempts": 8,
+                "MaximumEventAgeInSeconds": 3600
+            }
+        }
+    ]
+}
+{
+    "Name": "uc10-ssm-automation-status",
+    "Arn": "arn:aws:events:ap-south-1:********0967:rule/uc10-ssm-automation-status",
+    "EventPattern": "{\"detail-type\":[\"EC2 Automation Execution Status-change Notification\"],\"source\":[\"aws.ssm\"],\"detail\":{\"Status\":[\"Success\",\"Failed\",\"TimedOut\",\"Cancelled\"],\"Definition\":[\"uc10-remediate-unrestricted-ssh\",\"uc10-remediate-public-s3\"]}}",
+    "State": "ENABLED",
+    "Description": "Final status of project remediation runbooks -> notifier.",
+    "EventBusName": "default",
+    "CreatedBy": "********0967"
+}
+{
+    "Targets": [
+        {
+            "Id": "notifier",
+            "Arn": "arn:aws:lambda:ap-south-1:********0967:function:uc10-notifier",
+            "DeadLetterConfig": {
+                "Arn": "arn:aws:sqs:ap-south-1:********0967:uc10-remediation-dlq"
+            },
+            "RetryPolicy": {
+                "MaximumRetryAttempts": 8,
+                "MaximumEventAgeInSeconds": 3600
+            }
+        }
+    ]
+}
+{
+    "Name": "uc10-retry-sweep",
+    "Arn": "arn:aws:events:ap-south-1:********0967:rule/uc10-retry-sweep",
+    "ScheduleExpression": "rate(6 hours)",
+    "State": "ENABLED",
+    "Description": "Periodically retries remediation for resources still NON_COMPLIANT.",
+    "EventBusName": "default",
+    "CreatedBy": "********0967"
+}
+{
+    "Targets": [
+        {
+            "Id": "orchestrator-sweep",
+            "Arn": "arn:aws:lambda:ap-south-1:********0967:function:uc10-remediation-orchestrator",
+            "Input": "{\"action\": \"sweep\"}"
+        }
+    ]
+}

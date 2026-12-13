@@ -1,0 +1,12 @@
+{
+    "ConfigurationRecordersStatus": [
+        {
+            "arn": "arn:aws:config:ap-south-1:********0967:configuration-recorder/uc10-recorder/yjesd92anskey10p",
+            "name": "uc10-recorder",
+            "lastStartTime": "2026-12-13T17:22:49.736000+00:00",
+            "recording": true,
+            "lastStatus": "SUCCESS",
+            "lastStatusChangeTime": "2026-12-13T19:08:00.152000+00:00"
+        }
+    ]
+}

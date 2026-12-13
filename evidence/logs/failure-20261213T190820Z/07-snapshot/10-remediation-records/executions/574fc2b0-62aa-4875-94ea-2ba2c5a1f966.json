@@ -1,0 +1,18 @@
+{
+  "event_id": "sweep-uc10-restricted-ssh-sg-0de84f071118d8592-20261213T18",
+  "processed_at": "2026-12-13T18:49:34Z",
+  "finding": {
+    "rule_name": "uc10-restricted-ssh",
+    "resource_id": "sg-0de84f071118d8592",
+    "resource_type": "AWS::EC2::SecurityGroup",
+    "compliance": "NON_COMPLIANT",
+    "annotation": null,
+    "account": "********0967",
+    "region": "ap-south-1",
+    "recorded_at": "2026-12-13 18:27:23.109000+00:00"
+  },
+  "document": "uc10-remediate-unrestricted-ssh",
+  "dry_run": false,
+  "status": "STARTED",
+  "execution_id": "574fc2b0-62aa-4875-94ea-2ba2c5a1f966"
+}

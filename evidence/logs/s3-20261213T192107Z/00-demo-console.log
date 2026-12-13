@@ -1,0 +1,94 @@
+[34m==>[0m Scenario 's3' on uc10-target-********0967-ap-south-1 (rule uc10-s3-bucket-public-read-prohibited) - evidence folder evidence/logs/s3-20261213T192107Z
+[34m==>[0m Step 1/7  Baseline compliance (expect COMPLIANT)
+Waiting up to 15 min for uc10-target-********0967-ap-south-1 to be COMPLIANT under uc10-s3-bucket-public-read-prohibited ...
+  19:21:10  COMPLIANT
+uc10-target-********0967-ap-south-1 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:15:02
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/s3-20261213T192107Z/01-compliance-before.md
+
+[33m>>> SCREENSHOT: AWS Config console > Rules > uc10-s3-bucket-public-read-prohibited showing the resource COMPLIANT[0m
+    Press Enter when done... [34m==>[0m Step 2/7  Introducing the controlled violation
+
+[33mThis temporarily relaxes ACCOUNT-LEVEL S3 Block Public Access (policy settings
+only) so that the EMPTY bucket uc10-target-********0967-ap-south-1 can be made publicly readable.
+While relaxed, other buckets in this account could ALSO be made public by a policy
+change. Run './scripts/introduce_violation.sh s3-restore' when the demo is done
+(run_demo.sh does this automatically).[0m
+Proceed? Type 'yes' to continue: [34m==>[0m Account-level BPA: keep ACL blocks, relax policy blocks
+[34m==>[0m Bucket-level BPA on uc10-target-********0967-ap-south-1: relax policy blocks
+[34m==>[0m Attaching a public-read bucket policy (retrying while the BPA change propagates)
+[32m[OK][0m Public-read policy attached at 19:21:27Z
+[34m==>[0m Step 3/7  Waiting for AWS Config to report NON_COMPLIANT
+Waiting up to 25 min for uc10-target-********0967-ap-south-1 to be NON_COMPLIANT under uc10-s3-bucket-public-read-prohibited ...
+  19:21:28  COMPLIANT
+  19:21:49  COMPLIANT
+  19:22:09  NON_COMPLIANT
+uc10-target-********0967-ap-south-1 is NON_COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:15:02
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           NON_COMPLIANT  2026-12-13 19:22:02
+Wrote evidence/logs/s3-20261213T192107Z/03-compliance-noncompliant.md
+
+[33m>>> SCREENSHOT: Config rule uc10-s3-bucket-public-read-prohibited showing NON_COMPLIANT, and the 'NON_COMPLIANT resource detected' + 'Remediation initiated' e-mails[0m
+    Press Enter when done... [34m==>[0m Step 4/7  Waiting for the SSM Automation run (triggered via EventBridge -> Lambda)
+Waiting for uc10-remediate-public-s3 to run on uc10-target-********0967-ap-south-1 ...
+  19:23:22  Success
+
+Execution ID : 47d14df8-62e7-4d0f-82d4-e7c8e13a2b9e
+Status       : Success
+  step ApplyBlockPublicAccess   Success
+  step VerifyBlockPublicAccess  Success
+  output ApplyBlockPublicAccess.Summary: ['Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1.']
+  output VerifyBlockPublicAccess.Result: ['VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1.']
+Saved evidence/logs/s3-20261213T192107Z/04-ssm-execution.json
+
+[33m>>> SCREENSHOT: SSM > Automation > the SUCCESS execution with both steps, and the 'Remediation succeeded' e-mail[0m
+    Press Enter when done... [34m==>[0m Step 5/7  Verifying the resource itself
+{
+    "PublicAccessBlockConfiguration": {
+        "BlockPublicAcls": true,
+        "IgnorePublicAcls": true,
+        "BlockPublicPolicy": true,
+        "RestrictPublicBuckets": true
+    }
+}
+{
+    "PolicyStatus": {
+        "IsPublic": true
+    }
+}
+[34m==>[0m Step 6/7  Waiting for AWS Config to report COMPLIANT again
+Waiting up to 25 min for uc10-target-********0967-ap-south-1 to be COMPLIANT under uc10-s3-bucket-public-read-prohibited ...
+  19:26:23  COMPLIANT
+uc10-target-********0967-ap-south-1 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:15:02
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 19:24:08
+Wrote evidence/logs/s3-20261213T192107Z/06-compliance-after.md
+
+[33m>>> SCREENSHOT: Config rule uc10-s3-bucket-public-read-prohibited COMPLIANT again, and the 'Compliance restored' e-mail[0m
+    Press Enter when done... [34m==>[0m Restoring account-level Block Public Access
+[34m==>[0m Restoring TLS-only bucket policy on uc10-target-********0967-ap-south-1
+[34m==>[0m Enabling ALL account-level Block Public Access settings
+[32m[OK][0m Bucket and account Block Public Access fully enabled
+[34m==>[0m Step 7/7  Capturing logs and records
+[34m==>[0m Saving evidence to evidence/logs/s3-20261213T192107Z/07-snapshot (logs from the last 90 minutes)
+    evidence/logs/s3-20261213T192107Z/07-snapshot/01-stacks.txt
+    evidence/logs/s3-20261213T192107Z/07-snapshot/02-config-recorder.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/02-config-recorder-status.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/02-config-delivery-channel.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/03-config-rules.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/04-compliance.md
+    evidence/logs/s3-20261213T192107Z/07-snapshot/05-eventbridge-rules.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/06-lambda-remediation-orchestrator.log
+    evidence/logs/s3-20261213T192107Z/07-snapshot/06-lambda-notifier.log
+    evidence/logs/s3-20261213T192107Z/07-snapshot/07-ssm-automation-script.log
+    evidence/logs/s3-20261213T192107Z/07-snapshot/08-ssm-executions.txt
+    evidence/logs/s3-20261213T192107Z/07-snapshot/09-sns-subscriptions.json
+    evidence/logs/s3-20261213T192107Z/07-snapshot/10-remediation-records/
+    evidence/logs/s3-20261213T192107Z/07-snapshot/11-alarms.txt
+[34m==>[0m Exporting deployed SSM documents to ssm/
+[32m[OK][0m Evidence captured in evidence/logs/s3-20261213T192107Z/07-snapshot
+[32m[OK][0m Scenario 's3' complete. Evidence: evidence/logs/s3-20261213T192107Z

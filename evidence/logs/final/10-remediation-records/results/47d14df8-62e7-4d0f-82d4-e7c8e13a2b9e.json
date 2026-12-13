@@ -1,0 +1,21 @@
+{
+  "received_at": "2026-12-13T19:22:16Z",
+  "status": "Success",
+  "document": "uc10-remediate-public-s3",
+  "fields": {
+    "resource_id": "uc10-target-********0967-ap-south-1",
+    "resource_type": "AWS::S3::Bucket",
+    "rule_name": "uc10-s3-bucket-public-read-prohibited",
+    "execution_id": "47d14df8-62e7-4d0f-82d4-e7c8e13a2b9e",
+    "account_region": "********0967 / ap-south-1",
+    "stage": "REMEDIATION SUCCEEDED",
+    "detection_status": "NON_COMPLIANT -> awaiting AWS Config re-evaluation",
+    "remediation_status": "SUCCEEDED (runbook verification passed)",
+    "details": "Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1. VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1.",
+    "next_action": "A final 'Compliance restored' message follows when AWS Config reports COMPLIANT."
+  },
+  "outputs": {
+    "ApplyBlockPublicAccess.Summary": "Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1.",
+    "VerifyBlockPublicAccess.Result": "VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1."
+  }
+}

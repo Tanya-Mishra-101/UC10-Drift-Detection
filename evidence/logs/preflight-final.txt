@@ -1,0 +1,58 @@
+UC10 preflight - 2026-12-13T19:42:09Z
+
+== 1. Tools ==
+  [PASS] aws found
+  [PASS] python3 found
+  [PASS] git found
+  [PASS] jq found
+  [PASS] zip found
+  [PASS] cfn-lint found
+  [PASS] AWS CLI v2 (aws-cli/2.43.7)
+  [PASS] Python 3.12.3
+  [PASS] boto3 importable
+
+== 2. Parameters and credential hygiene ==
+  [PASS] ADMIN_EMAIL set
+  [PASS] No static access keys in environment variables
+  [PASS] No access keys found in the project files
+
+== 3. Identity ==
+  Account: ********0967
+  [PASS] IAM Identity Center session (AWSReservedSSO_AdministratorAccess)
+
+== 4. Region ==
+  [PASS] Region ap-south-1
+
+== 5. Service access (read-only calls) ==
+  [PASS] CloudFormation
+  [PASS] AWS Config
+  [PASS] EventBridge
+  [PASS] Lambda
+  [PASS] Systems Manager
+  [PASS] SNS
+  [PASS] S3
+  [PASS] IAM
+  [PASS] KMS
+  [PASS] SQS
+  [PASS] CloudWatch Logs
+
+== 6. AWS Config readiness (one recorder per region) ==
+  [PASS] Existing recorder is the project's own (uc10-recorder)
+
+== 7. S3 account-level Block Public Access ==
+  {"BlockPublicAcls":true,"IgnorePublicAcls":true,"BlockPublicPolicy":true,"RestrictPublicBuckets":true}
+  [PASS] Account-level Block Public Access is configured
+
+== 8. Existing uc10 stacks ==
+  uc10-eventbridge	UPDATE_COMPLETE
+  uc10-lambda	CREATE_COMPLETE
+  uc10-ssm	CREATE_COMPLETE
+  uc10-config	CREATE_COMPLETE
+  uc10-target	CREATE_COMPLETE
+  uc10-iam	UPDATE_COMPLETE
+  uc10-sns	CREATE_COMPLETE
+  uc10-foundation	CREATE_COMPLETE
+  [PASS] Stack listing complete
+
+== Summary: 28 passed, 0 warnings, 0 failed ==
+Ready to deploy.

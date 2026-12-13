@@ -1,0 +1,18 @@
+{
+  "event_id": "a2c5364b-ce7b-fb75-2e71-ad247c2bf76e",
+  "processed_at": "2026-12-13T19:22:06Z",
+  "finding": {
+    "rule_name": "uc10-s3-bucket-public-read-prohibited",
+    "resource_id": "uc10-target-********0967-ap-south-1",
+    "resource_type": "AWS::S3::Bucket",
+    "compliance": "NON_COMPLIANT",
+    "annotation": "The S3 bucket policy allows public read access.",
+    "account": "********0967",
+    "region": "ap-south-1",
+    "recorded_at": "2026-12-13T19:22:02.813Z"
+  },
+  "document": "uc10-remediate-public-s3",
+  "dry_run": false,
+  "status": "STARTED",
+  "execution_id": "47d14df8-62e7-4d0f-82d4-e7c8e13a2b9e"
+}

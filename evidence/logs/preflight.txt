@@ -1,0 +1,49 @@
+UC10 preflight - 2026-12-13T16:54:38Z
+
+== 1. Tools ==
+  [PASS] aws found
+  [PASS] python3 found
+  [PASS] git found
+  [PASS] jq found
+  [PASS] zip found
+  [WARN] cfn-lint missing - run ./scripts/setup_cloudshell.sh
+  [PASS] AWS CLI v2 (aws-cli/2.43.7)
+  [PASS] Python 3.12.3
+  [PASS] boto3 importable
+
+== 2. Parameters and credential hygiene ==
+  [PASS] ADMIN_EMAIL set
+  [PASS] No static access keys in environment variables
+  [PASS] No access keys found in the repository
+
+== 3. Identity ==
+  Account: ********0967
+  [PASS] IAM Identity Center session (AWSReservedSSO_AdministratorAccess)
+
+== 4. Region ==
+  [PASS] Region ap-south-1
+
+== 5. Service access (read-only calls) ==
+  [PASS] CloudFormation
+  [PASS] AWS Config
+  [PASS] EventBridge
+  [PASS] Lambda
+  [PASS] Systems Manager
+  [PASS] SNS
+  [PASS] S3
+  [PASS] IAM
+  [PASS] KMS
+  [PASS] SQS
+  [PASS] CloudWatch Logs
+
+== 6. AWS Config readiness (one recorder per region) ==
+  [PASS] No existing recorder or delivery channel
+
+== 7. S3 account-level Block Public Access ==
+  [WARN] Account-level Block Public Access not configured (the S3 demo restore step will enable it)
+
+== 8. Existing uc10 stacks ==
+  [PASS] Stack listing complete
+
+== Summary: 26 passed, 2 warnings, 0 failed ==
+Ready to deploy.

@@ -1,0 +1,28 @@
+{
+    "ConfigurationRecorders": [
+        {
+            "arn": "arn:aws:config:ap-south-1:********0967:configuration-recorder/uc10-recorder/yjesd92anskey10p",
+            "name": "uc10-recorder",
+            "roleARN": "arn:aws:iam::********0967:role/uc10-config-recorder-role",
+            "recordingGroup": {
+                "allSupported": false,
+                "includeGlobalResourceTypes": false,
+                "resourceTypes": [
+                    "AWS::EC2::SecurityGroup",
+                    "AWS::S3::Bucket"
+                ],
+                "exclusionByResourceTypes": {
+                    "resourceTypes": []
+                },
+                "recordingStrategy": {
+                    "useOnly": "INCLUSION_BY_RESOURCE_TYPES"
+                }
+            },
+            "recordingMode": {
+                "recordingFrequency": "CONTINUOUS",
+                "recordingModeOverrides": []
+            },
+            "recordingScope": "PAID"
+        }
+    ]
+}

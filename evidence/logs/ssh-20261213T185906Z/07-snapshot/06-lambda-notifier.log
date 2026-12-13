@@ -1,0 +1,35 @@
+2026-12-13T18:49:42Z INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:ap-south-1::runtime:528a1f62ceab48183d548f944f99fe9d473db6131852b6f56d94482c6f07c61d
+2026-12-13T18:49:43Z START RequestId: 56b7ffc4-d897-4288-a5e7-503f83bf99d9 Version: $LATEST
+2026-12-13T18:49:43Z [INFO]	2026-12-13T18:49:43.069Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	{"event": "INVOCATION", "event_id": "05cee7d0-38d3-2d70-2402-0e6c443d281e", "source": "aws.ssm", "detail_type": "EC2 Automation Execution Status-change Notification"}
+2026-12-13T18:49:43Z [INFO]	2026-12-13T18:49:43.070Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	{"event": "AUTOMATION_STATUS_RECEIVED", "execution_id": "574fc2b0-62aa-4875-94ea-2ba2c5a1f966", "status": "Success", "document": "uc10-remediate-unrestricted-ssh"}
+2026-12-13T18:49:43Z [INFO]	2026-12-13T18:49:43.192Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	Found credentials in environment variables.
+2026-12-13T18:49:45Z [INFO]	2026-12-13T18:49:45.731Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	{"event": "RECORD_WRITTEN", "key": "remediation-records/results/574fc2b0-62aa-4875-94ea-2ba2c5a1f966.json"}
+2026-12-13T18:49:46Z [INFO]	2026-12-13T18:49:46.003Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	{"event": "NOTIFICATION_SENT", "subject": "[UC10] Remediation succeeded", "message_id": "66d1f751-2f23-535d-b9c1-94c9c42a60bb"}
+2026-12-13T18:49:46Z [INFO]	2026-12-13T18:49:46.003Z	56b7ffc4-d897-4288-a5e7-503f83bf99d9	{"event": "AUTOMATION_RESULT_REPORTED", "execution_id": "574fc2b0-62aa-4875-94ea-2ba2c5a1f966", "status": "Success", "resource_id": "sg-0de84f071118d8592"}
+2026-12-13T18:49:46Z END RequestId: 56b7ffc4-d897-4288-a5e7-503f83bf99d9
+2026-12-13T18:49:46Z REPORT RequestId: 56b7ffc4-d897-4288-a5e7-503f83bf99d9	Duration: 2941.52 ms	Billed Duration: 3170 ms	Memory Size: 128 MB	Max Memory Used: 100 MB	Init Duration: 227.77 ms
+2026-12-13T18:51:07Z START RequestId: ab888ff4-a4a1-4514-b1bb-33113f26a1aa Version: $LATEST
+2026-12-13T18:51:07Z [INFO]	2026-12-13T18:51:07.129Z	ab888ff4-a4a1-4514-b1bb-33113f26a1aa	{"event": "INVOCATION", "event_id": "7a09e5c2-d31c-2e64-c9c6-634c32c560c6", "source": "aws.config", "detail_type": "Config Rules Compliance Change"}
+2026-12-13T18:51:07Z [INFO]	2026-12-13T18:51:07.129Z	ab888ff4-a4a1-4514-b1bb-33113f26a1aa	{"event": "COMPLIANCE_RESTORED", "resource_id": "sg-0de84f071118d8592", "rule": "uc10-restricted-ssh"}
+2026-12-13T18:51:07Z [INFO]	2026-12-13T18:51:07.331Z	ab888ff4-a4a1-4514-b1bb-33113f26a1aa	{"event": "RECORD_WRITTEN", "key": "remediation-records/restored/sg-0de84f071118d8592-2026-12-13T18:51:07Z.json"}
+2026-12-13T18:51:07Z [INFO]	2026-12-13T18:51:07.514Z	ab888ff4-a4a1-4514-b1bb-33113f26a1aa	{"event": "NOTIFICATION_SENT", "subject": "[UC10] Compliance restored", "message_id": "44b77c0b-fd64-5079-8ee2-1f93163fff44"}
+2026-12-13T18:51:07Z END RequestId: ab888ff4-a4a1-4514-b1bb-33113f26a1aa
+2026-12-13T18:51:07Z REPORT RequestId: ab888ff4-a4a1-4514-b1bb-33113f26a1aa	Duration: 404.37 ms	Billed Duration: 405 ms	Memory Size: 128 MB	Max Memory Used: 100 MB
+2026-12-13T19:01:59Z INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:ap-south-1::runtime:528a1f62ceab48183d548f944f99fe9d473db6131852b6f56d94482c6f07c61d
+2026-12-13T19:01:59Z START RequestId: 59b97766-4498-46dc-88ae-88c0798da26d Version: $LATEST
+2026-12-13T19:01:59Z [INFO]	2026-12-13T19:01:59.211Z	59b97766-4498-46dc-88ae-88c0798da26d	{"event": "INVOCATION", "event_id": "aaffc422-fd50-90fb-37b9-d34c6ef3dece", "source": "aws.ssm", "detail_type": "EC2 Automation Execution Status-change Notification"}
+2026-12-13T19:01:59Z [INFO]	2026-12-13T19:01:59.211Z	59b97766-4498-46dc-88ae-88c0798da26d	{"event": "AUTOMATION_STATUS_RECEIVED", "execution_id": "ed2336e7-fb1e-42bd-87be-cd98e680afc1", "status": "Success", "document": "uc10-remediate-unrestricted-ssh"}
+2026-12-13T19:01:59Z [INFO]	2026-12-13T19:01:59.316Z	59b97766-4498-46dc-88ae-88c0798da26d	Found credentials in environment variables.
+2026-12-13T19:02:01Z [INFO]	2026-12-13T19:02:01.347Z	59b97766-4498-46dc-88ae-88c0798da26d	{"event": "RECORD_WRITTEN", "key": "remediation-records/results/ed2336e7-fb1e-42bd-87be-cd98e680afc1.json"}
+2026-12-13T19:02:01Z [INFO]	2026-12-13T19:02:01.570Z	59b97766-4498-46dc-88ae-88c0798da26d	{"event": "NOTIFICATION_SENT", "subject": "[UC10] Remediation succeeded", "message_id": "36c098a4-482c-53a4-ad74-fb3ca5c5c0b9"}
+2026-12-13T19:02:01Z [INFO]	2026-12-13T19:02:01.570Z	59b97766-4498-46dc-88ae-88c0798da26d	{"event": "AUTOMATION_RESULT_REPORTED", "execution_id": "ed2336e7-fb1e-42bd-87be-cd98e680afc1", "status": "Success", "resource_id": "sg-0de84f071118d8592"}
+2026-12-13T19:02:01Z END RequestId: 59b97766-4498-46dc-88ae-88c0798da26d
+2026-12-13T19:02:01Z REPORT RequestId: 59b97766-4498-46dc-88ae-88c0798da26d	Duration: 2365.15 ms	Billed Duration: 2540 ms	Memory Size: 128 MB	Max Memory Used: 100 MB	Init Duration: 174.60 ms
+2026-12-13T19:03:59Z START RequestId: 9ef5d86c-5a4c-49a2-a981-a681201a6d9f Version: $LATEST
+2026-12-13T19:03:59Z [INFO]	2026-12-13T19:03:59.431Z	9ef5d86c-5a4c-49a2-a981-a681201a6d9f	{"event": "INVOCATION", "event_id": "57762abe-04b8-5242-925b-9c959e4fdc52", "source": "aws.config", "detail_type": "Config Rules Compliance Change"}
+2026-12-13T19:03:59Z [INFO]	2026-12-13T19:03:59.431Z	9ef5d86c-5a4c-49a2-a981-a681201a6d9f	{"event": "COMPLIANCE_RESTORED", "resource_id": "sg-0de84f071118d8592", "rule": "uc10-restricted-ssh"}
+2026-12-13T19:03:59Z [INFO]	2026-12-13T19:03:59.619Z	9ef5d86c-5a4c-49a2-a981-a681201a6d9f	{"event": "RECORD_WRITTEN", "key": "remediation-records/restored/sg-0de84f071118d8592-2026-12-13T19:03:59Z.json"}
+2026-12-13T19:03:59Z [INFO]	2026-12-13T19:03:59.760Z	9ef5d86c-5a4c-49a2-a981-a681201a6d9f	{"event": "NOTIFICATION_SENT", "subject": "[UC10] Compliance restored", "message_id": "6591ac13-8def-5c98-98f6-cf8b63b077f9"}
+2026-12-13T19:03:59Z END RequestId: 9ef5d86c-5a4c-49a2-a981-a681201a6d9f
+2026-12-13T19:03:59Z REPORT RequestId: 9ef5d86c-5a4c-49a2-a981-a681201a6d9f	Duration: 348.31 ms	Billed Duration: 349 ms	Memory Size: 128 MB	Max Memory Used: 100 MB
+2026-12-13T19:05:00Z INIT_START Runtime Version: python:3.12.mainlinev2.v86	Runtime Version ARN: arn:aws:lambda:ap-south-1::runtime:528a1f62ceab48183d548f944f99fe9d473db6131852b6f56d94482c6f07c61d

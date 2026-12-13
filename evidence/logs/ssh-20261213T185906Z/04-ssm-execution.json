@@ -1,0 +1,115 @@
+{
+  "AutomationExecutionId": "ed2336e7-fb1e-42bd-87be-cd98e680afc1",
+  "DocumentName": "uc10-remediate-unrestricted-ssh",
+  "DocumentVersion": "1",
+  "ExecutionStartTime": "2026-12-13 19:01:50.177000+00:00",
+  "ExecutionEndTime": "2026-12-13 19:01:57.431000+00:00",
+  "AutomationExecutionStatus": "Success",
+  "StepExecutions": [
+    {
+      "StepName": "RemoveSshIngress",
+      "Action": "aws:executeScript",
+      "TimeoutSeconds": 120,
+      "OnFailure": "Abort",
+      "ExecutionStartTime": "2026-12-13 19:01:50.409000+00:00",
+      "ExecutionEndTime": "2026-12-13 19:01:53.837000+00:00",
+      "StepStatus": "Success",
+      "Inputs": {
+        "Handler": "\"handler\"",
+        "InputPayload": "{\"ProjectTag\":\"uc10\",\"GroupId\":\"sg-0de84f071118d8592\"}",
+        "Runtime": "\"python3.11\"",
+        "Script": "\"import json\\nimport boto3\\n\\nOPEN_CIDRS = {\\\"0.0.0.0/0\\\", \\\"::/0\\\"}\\n\\ndef _tags(sg):\\n    return {t[\\\"Key\\\"]: t[\\\"Value\\\"] for t in sg.get(\\\"Tags\\\", [])}\\n\\ndef handler(events, context):\\n    ec2 = boto3.client(\\\"ec2\\\")\\n    gid = events[\\\"GroupId\\\"]\\n    sg = ec2.describe_security_groups(GroupIds=[gid])[\\\"SecurityGroups\\\"][0]\\n    tags = _tags(sg)\\n    if tags.get(\\\"Project\\\") != events[\\\"ProjectTag\\\"] or tags.get(\\\"AutoRemediate\\\") != \\\"true\\\":\\n        raise Exception(f\\\"Refusing to modify {gid}: not tagged Project={events['ProjectTag']} and AutoRemediate=true\\\")\\n\\n    rules = []\\n    for page in ec2.get_paginator(\\\"describe_security_group_rules\\\").paginate(\\n            Filters=[{\\\"Name\\\": \\\"group-id\\\", \\\"Values\\\": [gid]}]):\\n        rules.extend(page[\\\"SecurityGroupRules\\\"])\\n\\n    exact_ssh = []\\n    for r in rules:\\n        if r[\\\"IsEgress\\\"]:\\n            continue\\n        cidr = r.get(\\\"CidrIpv4\\\") or r.get(\\\"CidrIpv6\\\")\\n        if cidr in OPEN_CIDRS and r[\\\"IpProtocol\\\"] in (\\\"tcp\\\", \\\"6\\\") \\\\\\n                and r.get(\\\"FromPort\\\") == 22 and r.get(\\\"ToPort\\\") == 22:\\n            exact_ssh.append(r[\\\"SecurityGroupRuleId\\\"])\\n\\n    if exact_ssh:\\n        ec2.revoke_security_group_ingress(GroupId=gid, SecurityGroupRuleIds=exact_ssh)\\n    kept = len([r for r in rules if not r[\\\"IsEgress\\\"]]) - len(exact_ssh)\\n    summary = f\\\"Removed {len(exact_ssh)} open SSH rule(s) from {gid}; {kept} other ingress rule(s) and all egress rules preserved.\\\"\\n    print(json.dumps({\\\"groupId\\\": gid, \\\"removed\\\": exact_ssh, \\\"summary\\\": summary}))\\n    return {\\\"removed_rule_ids\\\": exact_ssh, \\\"summary\\\": summary}\\n\""
+      },
+      "Outputs": {
+        "ExecutedRuntime": [
+          "python3.11"
+        ],
+        "IsRuntimeAutoUpgraded": [
+          "false"
+        ],
+        "OutputPayload": [
+          "{\"ExecutionLog\":\"{\\\"groupId\\\": \\\"sg-0de84f071118d8592\\\", \\\"removed\\\": [\\\"sgr-05919b64674657179\\\"], \\\"summary\\\": \\\"Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved.\\\"}\\n\",\"Payload\":{\"removed_rule_ids\":[\"sgr-05919b64674657179\"],\"summary\":\"Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved.\"}}"
+        ],
+        "RemovedRuleIds": [
+          "sgr-05919b64674657179"
+        ],
+        "ScriptExecutionId": [
+          "0216a278-ca2a-4a71-95b4-dc6e54c804a4"
+        ],
+        "Summary": [
+          "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved."
+        ]
+      },
+      "StepExecutionId": "15b99f5a-cc57-4b76-9ade-877bc43ffd26",
+      "OverriddenParameters": {},
+      "ValidNextSteps": [
+        "VerifyNoOpenSsh"
+      ]
+    },
+    {
+      "StepName": "VerifyNoOpenSsh",
+      "Action": "aws:executeScript",
+      "TimeoutSeconds": 120,
+      "OnFailure": "Abort",
+      "ExecutionStartTime": "2026-12-13 19:01:53.947000+00:00",
+      "ExecutionEndTime": "2026-12-13 19:01:57.400000+00:00",
+      "StepStatus": "Success",
+      "Inputs": {
+        "Handler": "\"handler\"",
+        "InputPayload": "{\"GroupId\":\"sg-0de84f071118d8592\"}",
+        "Runtime": "\"python3.11\"",
+        "Script": "\"import json\\nimport boto3\\n\\nOPEN_CIDRS = {\\\"0.0.0.0/0\\\", \\\"::/0\\\"}\\n\\ndef handler(events, context):\\n    ec2 = boto3.client(\\\"ec2\\\")\\n    gid = events[\\\"GroupId\\\"]\\n    rules = []\\n    for page in ec2.get_paginator(\\\"describe_security_group_rules\\\").paginate(\\n            Filters=[{\\\"Name\\\": \\\"group-id\\\", \\\"Values\\\": [gid]}]):\\n        rules.extend(page[\\\"SecurityGroupRules\\\"])\\n\\n    still_open = []\\n    for r in rules:\\n        if r[\\\"IsEgress\\\"]:\\n            continue\\n        cidr = r.get(\\\"CidrIpv4\\\") or r.get(\\\"CidrIpv6\\\")\\n        if cidr not in OPEN_CIDRS:\\n            continue\\n        proto = r[\\\"IpProtocol\\\"]\\n        lo, hi = r.get(\\\"FromPort\\\", -1), r.get(\\\"ToPort\\\", -1)\\n        if proto == \\\"-1\\\" or (proto in (\\\"tcp\\\", \\\"6\\\") and lo <= 22 <= hi):\\n            still_open.append(f\\\"{r['SecurityGroupRuleId']} ({proto} {lo}-{hi} from {cidr})\\\")\\n\\n    if still_open:\\n        raise Exception(\\\"ManualReviewRequired: port 22 is still reachable from the internet via \\\"\\n                        \\\"wide rule(s) that were not removed automatically: \\\" + \\\"; \\\".join(still_open))\\n    result = f\\\"VERIFIED: no inbound rule on {gid} exposes TCP 22 to 0.0.0.0/0 or ::/0.\\\"\\n    print(json.dumps({\\\"groupId\\\": gid, \\\"result\\\": result}))\\n    return {\\\"result\\\": result}\\n\""
+      },
+      "Outputs": {
+        "ExecutedRuntime": [
+          "python3.11"
+        ],
+        "IsRuntimeAutoUpgraded": [
+          "false"
+        ],
+        "OutputPayload": [
+          "{\"ExecutionLog\":\"{\\\"groupId\\\": \\\"sg-0de84f071118d8592\\\", \\\"result\\\": \\\"VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0.\\\"}\\n\",\"Payload\":{\"result\":\"VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0.\"}}"
+        ],
+        "Result": [
+          "VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0."
+        ],
+        "ScriptExecutionId": [
+          "a44a7df8-9902-46a5-8370-95b7eeccbe44"
+        ]
+      },
+      "StepExecutionId": "31540fb9-dc9a-4064-b976-72b432c36d6c",
+      "OverriddenParameters": {},
+      "IsEnd": true
+    }
+  ],
+  "StepExecutionsTruncated": false,
+  "Parameters": {
+    "AutomationAssumeRole": [
+      "arn:aws:iam::********0967:role/uc10-ssm-ssh-remediation-role"
+    ],
+    "GroupId": [
+      "sg-0de84f071118d8592"
+    ],
+    "ProjectTag": [
+      "uc10"
+    ]
+  },
+  "Outputs": {
+    "RemoveSshIngress.RemovedRuleIds": [
+      "sgr-05919b64674657179"
+    ],
+    "RemoveSshIngress.Summary": [
+      "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved."
+    ],
+    "VerifyNoOpenSsh.Result": [
+      "VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0."
+    ]
+  },
+  "Mode": "Auto",
+  "ExecutedBy": "arn:aws:sts::********0967:assumed-role/uc10-remediation-orchestrator-role/uc10-remediation-orchestrator",
+  "Targets": [],
+  "ResolvedTargets": {
+    "ParameterValues": [],
+    "Truncated": false
+  }
+}

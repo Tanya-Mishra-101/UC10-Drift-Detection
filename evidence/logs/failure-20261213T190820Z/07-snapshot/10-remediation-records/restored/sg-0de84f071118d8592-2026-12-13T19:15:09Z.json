@@ -1,0 +1,13 @@
+{
+  "event_id": "b9a10359-2833-fffe-6b4d-975680c3e35b",
+  "fields": {
+    "stage": "COMPLIANCE RESTORED",
+    "resource_id": "sg-0de84f071118d8592",
+    "resource_type": "AWS::EC2::SecurityGroup",
+    "rule_name": "uc10-restricted-ssh",
+    "detection_status": "NON_COMPLIANT -> COMPLIANT (verified by AWS Config)",
+    "remediation_status": "VERIFIED",
+    "details": "AWS Config recorded COMPLIANT at 2026-12-13T19:15:02.734Z.",
+    "account_region": "********0967 / ap-south-1"
+  }
+}

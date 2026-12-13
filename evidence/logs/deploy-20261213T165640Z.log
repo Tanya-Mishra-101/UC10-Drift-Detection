@@ -1,0 +1,39 @@
+UC10 deployment Sun Dec 13 16:56:40 UTC 2026 - region ap-south-1 - account ********0967
+[34m==>[0m Deploying stack uc10-foundation
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - uc10-foundation
+[32m[OK][0m uc10-foundation is up to date
+[34m==>[0m Deploying stack uc10-sns
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - uc10-sns
+[32m[OK][0m uc10-sns is up to date
+[34m==>[0m Deploying stack uc10-iam
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - uc10-iam
+[32m[OK][0m uc10-iam is up to date
+[34m==>[0m Deploying stack uc10-target
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+Successfully created/updated stack - uc10-target
+[32m[OK][0m uc10-target is up to date
+[34m==>[0m Deploying stack uc10-config
+
+Waiting for changeset to be created..
+Waiting for stack create/update to complete
+
+aws: [ERROR]: Failed to create/update the stack. Run the following command
+to fetch the list of events leading up to the failure
+aws cloudformation describe-stack-events --stack-name uc10-config
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+|                                                                                                                   DescribeStackEvents                                                                                                                   |
++----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|  ConfigRecorder|  Resource handler returned message: "Resource of type 'AWS::Config::ConfigurationRecorder' with identifier 'uc10-recorder' did not stabilize." (RequestToken: 9e580d75-9813-fff5-cfac-f2eee4de2525, HandlerErrorCode: NotStabilized)   |
++----------------+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+[31m[ERROR][0m Stack uc10-config failed - see the reasons above

@@ -1,0 +1,17 @@
+[34m==>[0m cfn-lint
+[32m[OK][0m cfn-lint: no errors or warnings
+[34m==>[0m Unit tests
+...............................                                          [100%]
+31 passed in 0.23s
+[32m[OK][0m All unit tests passed
+[34m==>[0m Shell script syntax
+[32m[OK][0m All shell scripts parse
+[34m==>[0m aws cloudformation validate-template
+[32m[OK][0m cloudformation/config.yaml
+[32m[OK][0m cloudformation/eventbridge.yaml
+[32m[OK][0m cloudformation/foundation.yaml
+[32m[OK][0m cloudformation/iam.yaml
+[32m[OK][0m cloudformation/lambda.yaml
+[32m[OK][0m cloudformation/sns.yaml
+[32m[OK][0m cloudformation/ssm.yaml
+[32m[OK][0m cloudformation/target.yaml

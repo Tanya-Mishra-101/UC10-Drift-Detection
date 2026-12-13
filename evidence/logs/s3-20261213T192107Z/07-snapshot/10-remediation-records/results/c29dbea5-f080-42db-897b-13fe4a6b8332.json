@@ -1,0 +1,22 @@
+{
+  "received_at": "2026-12-13T19:10:53Z",
+  "status": "Failed",
+  "document": "uc10-remediate-unrestricted-ssh",
+  "fields": {
+    "resource_id": "sg-0de84f071118d8592",
+    "resource_type": "AWS::EC2::SecurityGroup",
+    "rule_name": "uc10-restricted-ssh",
+    "execution_id": "c29dbea5-f080-42db-897b-13fe4a6b8332",
+    "account_region": "********0967 / ap-south-1",
+    "stage": "REMEDIATION FAILED",
+    "detection_status": "NON_COMPLIANT (unchanged)",
+    "remediation_status": "FAILED (Failed)",
+    "details": "Step fails when it is Poll action status for completion. Traceback (most recent call last):\n\n  File \"/tmp/0c93ce21-db88-4834-8514-505a530d7b12-2026-12-13-19-10-46/customer_script.py\", line 27, in handler\n    raise Exception(\"ManualReviewRequired: port 22 is still reachable from the internet via \"\n\nException: ManualReviewRequired: port 22 is still reachable from the internet via wide rule(s) that were not removed automatically: sgr-0bf17d5fd41254aaa (tcp 0-65535 from 0.0.0.0/0)\n\nException - ManualReviewRequired: port 22 is still reachable from the internet via wide rule(s) that were not removed automatically: sgr-0bf17d5fd41254aaa (tcp 0-65535 from 0.0.0.0/0). Please refer to Automation Service Troubleshooting Guide for more diagnosis details.",
+    "next_action": "MANUAL ACTION REQUIRED - automatic remediation deliberately stopped. Fix the resource by hand; Config will report COMPLIANT afterwards."
+  },
+  "outputs": {
+    "RemoveSshIngress.RemovedRuleIds": [],
+    "RemoveSshIngress.Summary": "Removed 0 open SSH rule(s) from sg-0de84f071118d8592; 2 other ingress rule(s) and all egress rules preserved.",
+    "VerifyNoOpenSsh.Result": "No output available yet because the step is not successfully executed"
+  }
+}

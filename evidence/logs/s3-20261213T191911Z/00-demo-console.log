@@ -1,0 +1,13 @@
+[34m==>[0m Scenario 's3' on uc10-target-********0967-ap-south-1 (rule uc10-s3-bucket-public-read-prohibited) - evidence folder evidence/logs/s3-20261213T191911Z
+[34m==>[0m Step 1/7  Baseline compliance (expect COMPLIANT)
+Waiting up to 15 min for uc10-target-********0967-ap-south-1 to be COMPLIANT under uc10-s3-bucket-public-read-prohibited ...
+  19:19:14  COMPLIANT
+uc10-target-********0967-ap-south-1 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:15:02
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/s3-20261213T191911Z/01-compliance-before.md
+
+[33m>>> SCREENSHOT: AWS Config console > Rules > uc10-s3-bucket-public-read-prohibited showing the resource COMPLIANT[0m
+    Press Enter when done... [34m==>[0m Step 2/7  Introducing the controlled violation
+[31m[ERROR][0m Refusing: uc10-target-********0967-ap-south-1 is not empty (None objects). The demo bucket must be empty.

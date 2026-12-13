@@ -1,0 +1,109 @@
+{
+  "AutomationExecutionId": "47d14df8-62e7-4d0f-82d4-e7c8e13a2b9e",
+  "DocumentName": "uc10-remediate-public-s3",
+  "DocumentVersion": "1",
+  "ExecutionStartTime": "2026-12-13 19:22:06.201000+00:00",
+  "ExecutionEndTime": "2026-12-13 19:22:13.461000+00:00",
+  "AutomationExecutionStatus": "Success",
+  "StepExecutions": [
+    {
+      "StepName": "ApplyBlockPublicAccess",
+      "Action": "aws:executeScript",
+      "TimeoutSeconds": 120,
+      "OnFailure": "Abort",
+      "ExecutionStartTime": "2026-12-13 19:22:06.419000+00:00",
+      "ExecutionEndTime": "2026-12-13 19:22:09.883000+00:00",
+      "StepStatus": "Success",
+      "Inputs": {
+        "Handler": "\"handler\"",
+        "InputPayload": "{\"BucketName\":\"uc10-target-********0967-ap-south-1\",\"ProjectTag\":\"uc10\"}",
+        "Runtime": "\"python3.11\"",
+        "Script": "\"import json\\nimport boto3\\nfrom botocore.exceptions import ClientError\\n\\ndef handler(events, context):\\n    s3 = boto3.client(\\\"s3\\\")\\n    bucket = events[\\\"BucketName\\\"]\\n    project = events[\\\"ProjectTag\\\"]\\n    if not bucket.startswith(f\\\"{project}-target-\\\"):\\n        raise Exception(f\\\"Refusing to modify {bucket}: not a {project}-target-* bucket\\\")\\n    try:\\n        tags = {t[\\\"Key\\\"]: t[\\\"Value\\\"] for t in s3.get_bucket_tagging(Bucket=bucket)[\\\"TagSet\\\"]}\\n    except ClientError as e:\\n        raise Exception(f\\\"Refusing to modify {bucket}: cannot read tags ({e.response['Error']['Code']})\\\")\\n    if tags.get(\\\"Project\\\") != project or tags.get(\\\"AutoRemediate\\\") != \\\"true\\\":\\n        raise Exception(f\\\"Refusing to modify {bucket}: not tagged Project={project} and AutoRemediate=true\\\")\\n\\n    s3.put_public_access_block(\\n        Bucket=bucket,\\n        PublicAccessBlockConfiguration={\\n            \\\"BlockPublicAcls\\\": True,\\n            \\\"IgnorePublicAcls\\\": True,\\n            \\\"BlockPublicPolicy\\\": True,\\n            \\\"RestrictPublicBuckets\\\": True,\\n        },\\n    )\\n    summary = f\\\"Applied all four Block Public Access settings to {bucket}.\\\"\\n    print(json.dumps({\\\"bucket\\\": bucket, \\\"summary\\\": summary}))\\n    return {\\\"summary\\\": summary}\\n\""
+      },
+      "Outputs": {
+        "ExecutedRuntime": [
+          "python3.11"
+        ],
+        "IsRuntimeAutoUpgraded": [
+          "false"
+        ],
+        "OutputPayload": [
+          "{\"ExecutionLog\":\"{\\\"bucket\\\": \\\"uc10-target-********0967-ap-south-1\\\", \\\"summary\\\": \\\"Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1.\\\"}\\n\",\"Payload\":{\"summary\":\"Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1.\"}}"
+        ],
+        "ScriptExecutionId": [
+          "9bba65e7-7d0b-481b-b1b5-76b1f51e8452"
+        ],
+        "Summary": [
+          "Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1."
+        ]
+      },
+      "StepExecutionId": "c552c0cf-0dbd-47fe-befe-c111d4c0a390",
+      "OverriddenParameters": {},
+      "ValidNextSteps": [
+        "VerifyBlockPublicAccess"
+      ]
+    },
+    {
+      "StepName": "VerifyBlockPublicAccess",
+      "Action": "aws:executeScript",
+      "TimeoutSeconds": 120,
+      "OnFailure": "Abort",
+      "ExecutionStartTime": "2026-12-13 19:22:10.014000+00:00",
+      "ExecutionEndTime": "2026-12-13 19:22:13.428000+00:00",
+      "StepStatus": "Success",
+      "Inputs": {
+        "Handler": "\"handler\"",
+        "InputPayload": "{\"BucketName\":\"uc10-target-********0967-ap-south-1\"}",
+        "Runtime": "\"python3.11\"",
+        "Script": "\"import json\\nimport boto3\\n\\ndef handler(events, context):\\n    s3 = boto3.client(\\\"s3\\\")\\n    bucket = events[\\\"BucketName\\\"]\\n    cfg = s3.get_public_access_block(Bucket=bucket)[\\\"PublicAccessBlockConfiguration\\\"]\\n    missing = [k for k, v in cfg.items() if v is not True]\\n    if missing:\\n        raise Exception(f\\\"Verification failed for {bucket}: not enabled -> {missing}\\\")\\n    result = f\\\"VERIFIED: all four Block Public Access settings are enabled on {bucket}.\\\"\\n    print(json.dumps({\\\"bucket\\\": bucket, \\\"result\\\": result}))\\n    return {\\\"result\\\": result}\\n\""
+      },
+      "Outputs": {
+        "ExecutedRuntime": [
+          "python3.11"
+        ],
+        "IsRuntimeAutoUpgraded": [
+          "false"
+        ],
+        "OutputPayload": [
+          "{\"ExecutionLog\":\"{\\\"bucket\\\": \\\"uc10-target-********0967-ap-south-1\\\", \\\"result\\\": \\\"VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1.\\\"}\\n\",\"Payload\":{\"result\":\"VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1.\"}}"
+        ],
+        "Result": [
+          "VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1."
+        ],
+        "ScriptExecutionId": [
+          "8f8fd91f-66f8-4908-9370-f80659111be0"
+        ]
+      },
+      "StepExecutionId": "3b770b88-fa7f-4596-9980-5ab080ea042a",
+      "OverriddenParameters": {},
+      "IsEnd": true
+    }
+  ],
+  "StepExecutionsTruncated": false,
+  "Parameters": {
+    "AutomationAssumeRole": [
+      "arn:aws:iam::********0967:role/uc10-ssm-s3-remediation-role"
+    ],
+    "BucketName": [
+      "uc10-target-********0967-ap-south-1"
+    ],
+    "ProjectTag": [
+      "uc10"
+    ]
+  },
+  "Outputs": {
+    "ApplyBlockPublicAccess.Summary": [
+      "Applied all four Block Public Access settings to uc10-target-********0967-ap-south-1."
+    ],
+    "VerifyBlockPublicAccess.Result": [
+      "VERIFIED: all four Block Public Access settings are enabled on uc10-target-********0967-ap-south-1."
+    ]
+  },
+  "Mode": "Auto",
+  "ExecutedBy": "arn:aws:sts::********0967:assumed-role/uc10-remediation-orchestrator-role/uc10-remediation-orchestrator",
+  "Targets": [],
+  "ResolvedTargets": {
+    "ParameterValues": [],
+    "Truncated": false
+  }
+}

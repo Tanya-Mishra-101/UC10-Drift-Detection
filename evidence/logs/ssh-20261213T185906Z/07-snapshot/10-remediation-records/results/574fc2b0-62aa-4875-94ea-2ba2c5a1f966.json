@@ -1,0 +1,22 @@
+{
+  "received_at": "2026-12-13T18:49:45Z",
+  "status": "Success",
+  "document": "uc10-remediate-unrestricted-ssh",
+  "fields": {
+    "resource_id": "sg-0de84f071118d8592",
+    "resource_type": "AWS::EC2::SecurityGroup",
+    "rule_name": "uc10-restricted-ssh",
+    "execution_id": "574fc2b0-62aa-4875-94ea-2ba2c5a1f966",
+    "account_region": "********0967 / ap-south-1",
+    "stage": "REMEDIATION SUCCEEDED",
+    "detection_status": "NON_COMPLIANT -> awaiting AWS Config re-evaluation",
+    "remediation_status": "SUCCEEDED (runbook verification passed)",
+    "details": "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved. VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0.",
+    "next_action": "A final 'Compliance restored' message follows when AWS Config reports COMPLIANT."
+  },
+  "outputs": {
+    "RemoveSshIngress.RemovedRuleIds": "sgr-05b3a947a9cf402b6",
+    "RemoveSshIngress.Summary": "Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved.",
+    "VerifyNoOpenSsh.Result": "VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0."
+  }
+}

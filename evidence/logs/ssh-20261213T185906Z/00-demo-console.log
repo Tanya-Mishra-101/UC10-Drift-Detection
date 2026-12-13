@@ -1,0 +1,82 @@
+[34m==>[0m Scenario 'ssh' on sg-0de84f071118d8592 (rule uc10-restricted-ssh) - evidence folder evidence/logs/ssh-20261213T185906Z
+[34m==>[0m Step 1/7  Baseline compliance (expect COMPLIANT)
+Waiting up to 15 min for sg-0de84f071118d8592 to be COMPLIANT under uc10-restricted-ssh ...
+  18:59:09  COMPLIANT
+sg-0de84f071118d8592 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 18:51:03
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/ssh-20261213T185906Z/01-compliance-before.md
+
+[33m>>> SCREENSHOT: AWS Config console > Rules > uc10-restricted-ssh showing the resource COMPLIANT[0m
+    Press Enter when done... [34m==>[0m Step 2/7  Introducing the controlled violation
+[34m==>[0m Adding inbound SSH (22) from 0.0.0.0/0 to sg-0de84f071118d8592
+sgr-05919b64674657179
+[32m[OK][0m Violation introduced at 19:00:03Z. AWS Config usually notices within a few minutes.
+[34m==>[0m Step 3/7  Waiting for AWS Config to report NON_COMPLIANT
+Waiting up to 25 min for sg-0de84f071118d8592 to be NON_COMPLIANT under uc10-restricted-ssh ...
+  19:00:05  COMPLIANT
+  19:00:25  COMPLIANT
+  19:00:47  COMPLIANT
+  19:01:07  COMPLIANT
+  19:01:27  COMPLIANT
+  19:01:48  NON_COMPLIANT
+sg-0de84f071118d8592 is NON_COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          NON_COMPLIANT  2026-12-13 19:01:41
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/ssh-20261213T185906Z/03-compliance-noncompliant.md
+
+[33m>>> SCREENSHOT: Config rule uc10-restricted-ssh showing NON_COMPLIANT, and the 'NON_COMPLIANT resource detected' + 'Remediation initiated' e-mails[0m
+    Press Enter when done... [34m==>[0m Step 4/7  Waiting for the SSM Automation run (triggered via EventBridge -> Lambda)
+Waiting for uc10-remediate-unrestricted-ssh to run on sg-0de84f071118d8592 ...
+  19:04:08  Success
+
+Execution ID : ed2336e7-fb1e-42bd-87be-cd98e680afc1
+Status       : Success
+  step RemoveSshIngress         Success
+  step VerifyNoOpenSsh          Success
+  output RemoveSshIngress.RemovedRuleIds: ['sgr-05919b64674657179']
+  output RemoveSshIngress.Summary: ['Removed 1 open SSH rule(s) from sg-0de84f071118d8592; 1 other ingress rule(s) and all egress rules preserved.']
+  output VerifyNoOpenSsh.Result: ['VERIFIED: no inbound rule on sg-0de84f071118d8592 exposes TCP 22 to 0.0.0.0/0 or ::/0.']
+Saved evidence/logs/ssh-20261213T185906Z/04-ssm-execution.json
+
+[33m>>> SCREENSHOT: SSM > Automation > the SUCCESS execution with both steps, and the 'Remediation succeeded' e-mail[0m
+    Press Enter when done... [34m==>[0m Step 5/7  Verifying the resource itself
+-----------------------------------------------------------------------------
+|                        DescribeSecurityGroupRules                         |
++--------------+---------+-------+--------+-------------------------+-------+
+|     CIDR     | Egress  | From  | Proto  |          Rule           |  To   |
++--------------+---------+-------+--------+-------------------------+-------+
+|  10.42.0.0/24|  False  |  443  |  tcp   |  sgr-01b76b289f9c698a7  |  443  |
+|  10.42.0.0/24|  True   |  443  |  tcp   |  sgr-0f15c716c6755873f  |  443  |
++--------------+---------+-------+--------+-------------------------+-------+
+[34m==>[0m Step 6/7  Waiting for AWS Config to report COMPLIANT again
+Waiting up to 25 min for sg-0de84f071118d8592 to be COMPLIANT under uc10-restricted-ssh ...
+  19:05:36  COMPLIANT
+sg-0de84f071118d8592 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:03:54
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/ssh-20261213T185906Z/06-compliance-after.md
+
+[33m>>> SCREENSHOT: Config rule uc10-restricted-ssh COMPLIANT again, and the 'Compliance restored' e-mail[0m
+    Press Enter when done... [34m==>[0m Step 7/7  Capturing logs and records
+[34m==>[0m Saving evidence to evidence/logs/ssh-20261213T185906Z/07-snapshot (logs from the last 90 minutes)
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/01-stacks.txt
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/02-config-recorder.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/02-config-recorder-status.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/02-config-delivery-channel.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/03-config-rules.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/04-compliance.md
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/05-eventbridge-rules.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/06-lambda-remediation-orchestrator.log
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/06-lambda-notifier.log
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/07-ssm-automation-script.log
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/08-ssm-executions.txt
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/09-sns-subscriptions.json
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/10-remediation-records/
+    evidence/logs/ssh-20261213T185906Z/07-snapshot/11-alarms.txt
+[34m==>[0m Exporting deployed SSM documents to ssm/
+[32m[OK][0m Evidence captured in evidence/logs/ssh-20261213T185906Z/07-snapshot
+[32m[OK][0m Scenario 'ssh' complete. Evidence: evidence/logs/ssh-20261213T185906Z

@@ -1,0 +1,13 @@
+{
+  "event_id": "f0be4423-9f58-5a29-6766-e3ebc603b805",
+  "fields": {
+    "stage": "COMPLIANCE RESTORED",
+    "resource_id": "uc10-target-********0967-ap-south-1",
+    "resource_type": "AWS::S3::Bucket",
+    "rule_name": "uc10-s3-bucket-public-read-prohibited",
+    "detection_status": "NON_COMPLIANT -> COMPLIANT (verified by AWS Config)",
+    "remediation_status": "VERIFIED",
+    "details": "AWS Config recorded COMPLIANT at 2026-12-13T19:24:08.257Z.",
+    "account_region": "********0967 / ap-south-1"
+  }
+}

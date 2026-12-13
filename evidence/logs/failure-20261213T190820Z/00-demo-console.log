@@ -1,0 +1,101 @@
+[34m==>[0m Scenario 'failure' on sg-0de84f071118d8592 (rule uc10-restricted-ssh) - evidence folder evidence/logs/failure-20261213T190820Z
+[34m==>[0m Step 1/7  Baseline compliance (expect COMPLIANT)
+Waiting up to 15 min for sg-0de84f071118d8592 to be COMPLIANT under uc10-restricted-ssh ...
+  19:08:23  COMPLIANT
+sg-0de84f071118d8592 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:03:54
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/failure-20261213T190820Z/01-compliance-before.md
+
+[33m>>> SCREENSHOT: AWS Config console > Rules > uc10-restricted-ssh showing the resource COMPLIANT[0m
+    Press Enter when done... [34m==>[0m Step 2/7  Introducing the controlled violation
+[34m==>[0m Adding inbound TCP 0-65535 from 0.0.0.0/0 to sg-0de84f071118d8592 (deliberately NOT auto-fixable)
+sgr-0bf17d5fd41254aaa
+[32m[OK][0m Wide rule added. Expected: Config NON_COMPLIANT -> runbook refuses -> FAILED/manual-review alert.
+[34m==>[0m Step 3/7  Waiting for AWS Config to report NON_COMPLIANT
+Waiting up to 25 min for sg-0de84f071118d8592 to be NON_COMPLIANT under uc10-restricted-ssh ...
+  19:09:24  COMPLIANT
+  19:09:45  COMPLIANT
+  19:10:05  COMPLIANT
+  19:10:25  COMPLIANT
+  19:10:46  NON_COMPLIANT
+sg-0de84f071118d8592 is NON_COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          NON_COMPLIANT  2026-12-13 19:10:36
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/failure-20261213T190820Z/03-compliance-noncompliant.md
+
+[33m>>> SCREENSHOT: Config rule uc10-restricted-ssh showing NON_COMPLIANT, and the 'NON_COMPLIANT resource detected' + 'Remediation initiated' e-mails[0m
+    Press Enter when done... [34m==>[0m Step 4/7  Waiting for the SSM Automation run (triggered via EventBridge -> Lambda)
+Waiting for uc10-remediate-unrestricted-ssh to run on sg-0de84f071118d8592 ...
+  19:12:16  Failed
+
+Execution ID : c29dbea5-f080-42db-897b-13fe4a6b8332
+Status       : Failed
+  step RemoveSshIngress         Success
+  step VerifyNoOpenSsh          Failed  -> Step fails when it is Poll action status for completion. Traceback (most recent call last):
+
+  File "/tmp/0c93ce21-db88-4834-8514-505a530d7b12-2026-12-13-19-10-46/customer_script.py", line 27, in handler
+    raise Exception("ManualReviewRequired: port 22 is still reachable from the internet via "
+
+E
+  output RemoveSshIngress.RemovedRuleIds: []
+  output RemoveSshIngress.Summary: ['Removed 0 open SSH rule(s) from sg-0de84f071118d8592; 2 other ingress rule(s) and all egress rules preserved.']
+  output VerifyNoOpenSsh.Result: ['No output available yet because the step is not successfully executed']
+Failure      : Step fails when it is Poll action status for completion. Traceback (most recent call last):
+
+  File "/tmp/0c93ce21-db88-4834-8514-505a530d7b12-2026-12-13-19-10-46/customer_script.py", line 27, in handler
+    raise Exception("ManualReviewRequired: port 22 is still reachable from the internet via "
+
+Exception: ManualReviewRequired: port 22 is still reachable from the internet via wide rule(s) that were not removed automatically: sgr-0bf17d5fd41254aaa (tcp 0-65535 from 0.0.0.0/0)
+
+Exception - Manua
+Saved evidence/logs/failure-20261213T190820Z/04-ssm-execution.json
+[32m[OK][0m Runbook FAILED as designed (ManualReviewRequired)
+
+[33m>>> SCREENSHOT: SSM > Automation > the FAILED execution (step VerifyNoOpenSsh) and the 'Remediation FAILED - manual review required' e-mail[0m
+    Press Enter when done... [34m==>[0m Recovery: an engineer removes the wide rule by hand
+[34m==>[0m Manual recovery: revoking sgr-0bf17d5fd41254aaa on sg-0de84f071118d8592
+[32m[OK][0m Removed. Config should report COMPLIANT within a few minutes.
+[34m==>[0m Step 5/7  Verifying the resource itself
+-----------------------------------------------------------------------------
+|                        DescribeSecurityGroupRules                         |
++--------------+---------+-------+--------+-------------------------+-------+
+|     CIDR     | Egress  | From  | Proto  |          Rule           |  To   |
++--------------+---------+-------+--------+-------------------------+-------+
+|  10.42.0.0/24|  False  |  443  |  tcp   |  sgr-01b76b289f9c698a7  |  443  |
+|  10.42.0.0/24|  True   |  443  |  tcp   |  sgr-0f15c716c6755873f  |  443  |
++--------------+---------+-------+--------+-------------------------+-------+
+[34m==>[0m Step 6/7  Waiting for AWS Config to report COMPLIANT again
+Waiting up to 25 min for sg-0de84f071118d8592 to be COMPLIANT under uc10-restricted-ssh ...
+  19:14:11  NON_COMPLIANT
+  19:14:31  NON_COMPLIANT
+  19:14:52  NON_COMPLIANT
+  19:15:12  COMPLIANT
+sg-0de84f071118d8592 is COMPLIANT
+RULE                                       RESOURCE                                      COMPLIANCE     RECORDED (UTC)
+uc10-restricted-ssh                        sg-0de84f071118d8592                          COMPLIANT      2026-12-13 19:15:02
+uc10-s3-bucket-public-read-prohibited      uc10-target-********0967-ap-south-1           COMPLIANT      2026-12-13 18:29:40
+Wrote evidence/logs/failure-20261213T190820Z/06-compliance-after.md
+
+[33m>>> SCREENSHOT: Config rule uc10-restricted-ssh COMPLIANT again, and the 'Compliance restored' e-mail[0m
+    Press Enter when done... [34m==>[0m Step 7/7  Capturing logs and records
+[34m==>[0m Saving evidence to evidence/logs/failure-20261213T190820Z/07-snapshot (logs from the last 90 minutes)
+    evidence/logs/failure-20261213T190820Z/07-snapshot/01-stacks.txt
+    evidence/logs/failure-20261213T190820Z/07-snapshot/02-config-recorder.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/02-config-recorder-status.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/02-config-delivery-channel.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/03-config-rules.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/04-compliance.md
+    evidence/logs/failure-20261213T190820Z/07-snapshot/05-eventbridge-rules.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/06-lambda-remediation-orchestrator.log
+    evidence/logs/failure-20261213T190820Z/07-snapshot/06-lambda-notifier.log
+    evidence/logs/failure-20261213T190820Z/07-snapshot/07-ssm-automation-script.log
+    evidence/logs/failure-20261213T190820Z/07-snapshot/08-ssm-executions.txt
+    evidence/logs/failure-20261213T190820Z/07-snapshot/09-sns-subscriptions.json
+    evidence/logs/failure-20261213T190820Z/07-snapshot/10-remediation-records/
+    evidence/logs/failure-20261213T190820Z/07-snapshot/11-alarms.txt
+[34m==>[0m Exporting deployed SSM documents to ssm/
+[32m[OK][0m Evidence captured in evidence/logs/failure-20261213T190820Z/07-snapshot
+[32m[OK][0m Scenario 'failure' complete. Evidence: evidence/logs/failure-20261213T190820Z
