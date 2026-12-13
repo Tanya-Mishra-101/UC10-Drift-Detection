@@ -144,20 +144,3 @@ configuration items and evaluations (cents at demo volume). Lambda, SNS e-mail, 
 and CloudWatch Logs stay within free allowances at this scale. A $5 budget alert is deployed.
 Details and the Pricing Calculator method: [docs/cost-estimation.md](docs/cost-estimation.md).
 
-## 13. Cleanup
-
-```bash
-./scripts/cleanup.sh
-```
-Downloads the remediation records, restores S3 Block Public Access, stops the recorder, empties the buckets,
-deletes all stacks in reverse order, resets the SSM setting and verifies that nothing is left. The KMS key
-enters AWS's mandatory 7-day deletion window, during which it is not billed.
-
-## 14. Further reading
-
-[System design & trade-offs](docs/system-design.md) ·
-[Implementation walkthrough](docs/implementation.md) ·
-[Viva preparation](docs/viva-preparation.md) ·
-[Troubleshooting](docs/troubleshooting.md) ·
-[Issues found and fixed](docs/issues-and-fixes.md) ·
-[Assessment checklist](docs/assessment-checklist.md)
