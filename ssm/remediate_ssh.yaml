@@ -1,0 +1,97 @@
+---
+outputs:
+- "RemoveSshIngress.RemovedRuleIds"
+- "RemoveSshIngress.Summary"
+- "VerifyNoOpenSsh.Result"
+schemaVersion: "0.3"
+description: "Removes ONLY inbound rules that allow TCP port 22 from 0.0.0.0/0 or\
+  \ ::/0\non a project-tagged security group. All other ingress and egress rules\n\
+  are preserved. Rules that open a wider port range (or all traffic) to\nthe internet\
+  \ are NOT removed automatically, because that would also\nremove non-SSH access;\
+  \ the run fails with ManualReviewRequired instead.\n"
+assumeRole: "{{ AutomationAssumeRole }}"
+parameters:
+  AutomationAssumeRole:
+    description: "IAM role this automation runs as."
+    type: "String"
+    allowedPattern: "^arn:aws[a-z-]*:iam::\\d{12}:role/[\\w+=,.@/-]+$"
+  ProjectTag:
+    default: "uc10"
+    description: "Required value of the Project tag on the security group."
+    type: "String"
+    allowedPattern: "^[a-z0-9-]{2,12}$"
+  GroupId:
+    description: "Security group to remediate (sg-...)."
+    type: "String"
+    allowedPattern: "^sg-[0-9a-f]{8,17}$"
+mainSteps:
+- outputs:
+  - Type: "StringList"
+    Name: "RemovedRuleIds"
+    Selector: "$.Payload.removed_rule_ids"
+  - Type: "String"
+    Name: "Summary"
+    Selector: "$.Payload.summary"
+  inputs:
+    Script: "import json\nimport boto3\n\nOPEN_CIDRS = {\"0.0.0.0/0\", \"::/0\"}\n\
+      \ndef _tags(sg):\n    return {t[\"Key\"]: t[\"Value\"] for t in sg.get(\"Tags\"\
+      , [])}\n\ndef handler(events, context):\n    ec2 = boto3.client(\"ec2\")\n \
+      \   gid = events[\"GroupId\"]\n    sg = ec2.describe_security_groups(GroupIds=[gid])[\"\
+      SecurityGroups\"][0]\n    tags = _tags(sg)\n    if tags.get(\"Project\") !=\
+      \ events[\"ProjectTag\"] or tags.get(\"AutoRemediate\") != \"true\":\n     \
+      \   raise Exception(f\"Refusing to modify {gid}: not tagged Project={events['ProjectTag']}\
+      \ and AutoRemediate=true\")\n\n    rules = []\n    for page in ec2.get_paginator(\"\
+      describe_security_group_rules\").paginate(\n            Filters=[{\"Name\":\
+      \ \"group-id\", \"Values\": [gid]}]):\n        rules.extend(page[\"SecurityGroupRules\"\
+      ])\n\n    exact_ssh = []\n    for r in rules:\n        if r[\"IsEgress\"]:\n\
+      \            continue\n        cidr = r.get(\"CidrIpv4\") or r.get(\"CidrIpv6\"\
+      )\n        if cidr in OPEN_CIDRS and r[\"IpProtocol\"] in (\"tcp\", \"6\") \\\
+      \n                and r.get(\"FromPort\") == 22 and r.get(\"ToPort\") == 22:\n\
+      \            exact_ssh.append(r[\"SecurityGroupRuleId\"])\n\n    if exact_ssh:\n\
+      \        ec2.revoke_security_group_ingress(GroupId=gid, SecurityGroupRuleIds=exact_ssh)\n\
+      \    kept = len([r for r in rules if not r[\"IsEgress\"]]) - len(exact_ssh)\n\
+      \    summary = f\"Removed {len(exact_ssh)} open SSH rule(s) from {gid}; {kept}\
+      \ other ingress rule(s) and all egress rules preserved.\"\n    print(json.dumps({\"\
+      groupId\": gid, \"removed\": exact_ssh, \"summary\": summary}))\n    return\
+      \ {\"removed_rule_ids\": exact_ssh, \"summary\": summary}\n"
+    Runtime: "python3.11"
+    InputPayload:
+      ProjectTag: "{{ ProjectTag }}"
+      GroupId: "{{ GroupId }}"
+    Handler: "handler"
+  name: "RemoveSshIngress"
+  action: "aws:executeScript"
+  timeoutSeconds: 120
+  onFailure: "Abort"
+- outputs:
+  - Type: "String"
+    Name: "Result"
+    Selector: "$.Payload.result"
+  inputs:
+    Script: "import json\nimport boto3\n\nOPEN_CIDRS = {\"0.0.0.0/0\", \"::/0\"}\n\
+      \ndef handler(events, context):\n    ec2 = boto3.client(\"ec2\")\n    gid =\
+      \ events[\"GroupId\"]\n    rules = []\n    for page in ec2.get_paginator(\"\
+      describe_security_group_rules\").paginate(\n            Filters=[{\"Name\":\
+      \ \"group-id\", \"Values\": [gid]}]):\n        rules.extend(page[\"SecurityGroupRules\"\
+      ])\n\n    still_open = []\n    for r in rules:\n        if r[\"IsEgress\"]:\n\
+      \            continue\n        cidr = r.get(\"CidrIpv4\") or r.get(\"CidrIpv6\"\
+      )\n        if cidr not in OPEN_CIDRS:\n            continue\n        proto =\
+      \ r[\"IpProtocol\"]\n        lo, hi = r.get(\"FromPort\", -1), r.get(\"ToPort\"\
+      , -1)\n        if proto == \"-1\" or (proto in (\"tcp\", \"6\") and lo <= 22\
+      \ <= hi):\n            still_open.append(f\"{r['SecurityGroupRuleId']} ({proto}\
+      \ {lo}-{hi} from {cidr})\")\n\n    if still_open:\n        raise Exception(\"\
+      ManualReviewRequired: port 22 is still reachable from the internet via \"\n\
+      \                        \"wide rule(s) that were not removed automatically:\
+      \ \" + \"; \".join(still_open))\n    result = f\"VERIFIED: no inbound rule on\
+      \ {gid} exposes TCP 22 to 0.0.0.0/0 or ::/0.\"\n    print(json.dumps({\"groupId\"\
+      : gid, \"result\": result}))\n    return {\"result\": result}\n"
+    Runtime: "python3.11"
+    InputPayload:
+      GroupId: "{{ GroupId }}"
+    Handler: "handler"
+  name: "VerifyNoOpenSsh"
+  action: "aws:executeScript"
+  timeoutSeconds: 120
+  onFailure: "Abort"
+  isEnd: true
+

@@ -1,0 +1,75 @@
+---
+outputs:
+- "ApplyBlockPublicAccess.Summary"
+- "VerifyBlockPublicAccess.Result"
+schemaVersion: "0.3"
+description: "Enables all four S3 Block Public Access settings on ONE project-tagged\n\
+  bucket, then reads the settings back to verify. Other buckets are never\ntouched,\
+  \ and the IAM role can only act on the project's target buckets.\n"
+assumeRole: "{{ AutomationAssumeRole }}"
+parameters:
+  AutomationAssumeRole:
+    type: "String"
+    allowedPattern: "^arn:aws[a-z-]*:iam::\\d{12}:role/[\\w+=,.@/-]+$"
+  BucketName:
+    description: "Bucket to remediate."
+    type: "String"
+    allowedPattern: "^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
+  ProjectTag:
+    default: "uc10"
+    type: "String"
+    allowedPattern: "^[a-z0-9-]{2,12}$"
+mainSteps:
+- outputs:
+  - Type: "String"
+    Name: "Summary"
+    Selector: "$.Payload.summary"
+  inputs:
+    Script: "import json\nimport boto3\nfrom botocore.exceptions import ClientError\n\
+      \ndef handler(events, context):\n    s3 = boto3.client(\"s3\")\n    bucket =\
+      \ events[\"BucketName\"]\n    project = events[\"ProjectTag\"]\n    if not bucket.startswith(f\"\
+      {project}-target-\"):\n        raise Exception(f\"Refusing to modify {bucket}:\
+      \ not a {project}-target-* bucket\")\n    try:\n        tags = {t[\"Key\"]:\
+      \ t[\"Value\"] for t in s3.get_bucket_tagging(Bucket=bucket)[\"TagSet\"]}\n\
+      \    except ClientError as e:\n        raise Exception(f\"Refusing to modify\
+      \ {bucket}: cannot read tags ({e.response['Error']['Code']})\")\n    if tags.get(\"\
+      Project\") != project or tags.get(\"AutoRemediate\") != \"true\":\n        raise\
+      \ Exception(f\"Refusing to modify {bucket}: not tagged Project={project} and\
+      \ AutoRemediate=true\")\n\n    s3.put_public_access_block(\n        Bucket=bucket,\n\
+      \        PublicAccessBlockConfiguration={\n            \"BlockPublicAcls\":\
+      \ True,\n            \"IgnorePublicAcls\": True,\n            \"BlockPublicPolicy\"\
+      : True,\n            \"RestrictPublicBuckets\": True,\n        },\n    )\n \
+      \   summary = f\"Applied all four Block Public Access settings to {bucket}.\"\
+      \n    print(json.dumps({\"bucket\": bucket, \"summary\": summary}))\n    return\
+      \ {\"summary\": summary}\n"
+    Runtime: "python3.11"
+    InputPayload:
+      BucketName: "{{ BucketName }}"
+      ProjectTag: "{{ ProjectTag }}"
+    Handler: "handler"
+  name: "ApplyBlockPublicAccess"
+  action: "aws:executeScript"
+  timeoutSeconds: 120
+  onFailure: "Abort"
+- outputs:
+  - Type: "String"
+    Name: "Result"
+    Selector: "$.Payload.result"
+  inputs:
+    Script: "import json\nimport boto3\n\ndef handler(events, context):\n    s3 =\
+      \ boto3.client(\"s3\")\n    bucket = events[\"BucketName\"]\n    cfg = s3.get_public_access_block(Bucket=bucket)[\"\
+      PublicAccessBlockConfiguration\"]\n    missing = [k for k, v in cfg.items()\
+      \ if v is not True]\n    if missing:\n        raise Exception(f\"Verification\
+      \ failed for {bucket}: not enabled -> {missing}\")\n    result = f\"VERIFIED:\
+      \ all four Block Public Access settings are enabled on {bucket}.\"\n    print(json.dumps({\"\
+      bucket\": bucket, \"result\": result}))\n    return {\"result\": result}\n"
+    Runtime: "python3.11"
+    InputPayload:
+      BucketName: "{{ BucketName }}"
+    Handler: "handler"
+  name: "VerifyBlockPublicAccess"
+  action: "aws:executeScript"
+  timeoutSeconds: 120
+  onFailure: "Abort"
+  isEnd: true
+
