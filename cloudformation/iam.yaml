@@ -1,0 +1,308 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  UC10 IAM - one least-privilege role per component. Roles reference other
+  resources by deterministic names, so this stack can be deployed before the
+  resources it grants access to (no circular dependencies).
+
+Parameters:
+  Project:
+    Type: String
+    Default: uc10
+    AllowedPattern: "^[a-z0-9-]{2,12}$"
+
+Resources:
+  # ===========================================================================
+  # AWS Config recorder role
+  # ===========================================================================
+  ConfigRecorderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Project}-config-recorder-role"
+      Description: Lets AWS Config read resource configurations and deliver to the Config bucket.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: config.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+      ManagedPolicyArns:
+        # AWS-managed, read-only "describe/list/get" permissions Config needs to record resources.
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWS_ConfigRole"
+      Policies:
+        - PolicyName: DeliverToConfigBucket
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-config-${AWS::AccountId}-${AWS::Region}/AWSLogs/${AWS::AccountId}/Config/*"
+                Condition:
+                  StringLike:
+                    s3:x-amz-acl: bucket-owner-full-control
+              - Effect: Allow
+                Action: s3:GetBucketAcl
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-config-${AWS::AccountId}-${AWS::Region}"
+
+  # ===========================================================================
+  # Remediation orchestrator Lambda
+  # Reads compliance events, validates eligibility, starts SSM Automation.
+  # ===========================================================================
+  RemediationOrchestratorRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Project}-remediation-orchestrator-role"
+      Description: Execution role for the remediation orchestrator Lambda.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: OrchestratorLeastPrivilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${Project}-remediation-orchestrator:*"
+              - Sid: StartOnlyProjectRunbooks
+                Effect: Allow
+                Action: ssm:StartAutomationExecution
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-definition/${Project}-remediate-*"
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${Project}-remediate-*"
+                  # StartAutomationExecution is also authorised against the new execution ARN
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-execution/*"
+              - Sid: ReadExecutionsForDuplicateCheck
+                Effect: Allow
+                Action: ssm:GetAutomationExecution
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-execution/*"
+              - Sid: ListExecutionsNoResourceLevelSupport
+                Effect: Allow
+                Action: ssm:DescribeAutomationExecutions
+                Resource: "*"   # API does not support resource-level permissions
+              - Sid: PassOnlyRemediationRolesToSsm
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !GetAtt SsmSshRemediationRole.Arn
+                  - !GetAtt SsmS3RemediationRole.Arn
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: ssm.amazonaws.com
+              - Sid: VerifyTagsOfSecurityGroups
+                Effect: Allow
+                Action: ec2:DescribeSecurityGroups
+                Resource: "*"   # Describe* APIs do not support resource-level permissions
+              - Sid: VerifyTagsOfTargetBuckets
+                Effect: Allow
+                Action: s3:GetBucketTagging
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-target-*"
+              - Sid: RetrySweepReadsCompliance
+                Effect: Allow
+                Action: config:GetComplianceDetailsByConfigRule
+                Resource: !Sub "arn:${AWS::Partition}:config:${AWS::Region}:${AWS::AccountId}:config-rule/*"
+              - Sid: PublishAlerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${Project}-compliance-alerts"
+              - Sid: UseKeyForEncryptedTopic
+                Effect: Allow
+                Action:
+                  - kms:GenerateDataKey
+                  - kms:Decrypt
+                Resource:
+                  Fn::ImportValue: !Sub "${Project}-NotificationsKeyArn"
+              - Sid: WriteAndCheckRecords
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-evidence-${AWS::AccountId}-${AWS::Region}/remediation-records/*"
+              - Sid: ListEvidenceSoMissingMarkersReturn404NotAccessDenied
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-evidence-${AWS::AccountId}-${AWS::Region}"
+              - Sid: SendFailedInvocationsToDlq
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${Project}-remediation-dlq"
+
+  # ===========================================================================
+  # Notifier Lambda
+  # Reacts to SSM status changes and to "compliance restored" events.
+  # ===========================================================================
+  NotifierRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Project}-notifier-role"
+      Description: Execution role for the notifier Lambda.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: NotifierLeastPrivilege
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${Project}-notifier:*"
+              - Sid: ReadExecutionDetails
+                Effect: Allow
+                Action: ssm:GetAutomationExecution
+                Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-execution/*"
+              - Sid: PublishAlerts
+                Effect: Allow
+                Action: sns:Publish
+                Resource: !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${Project}-compliance-alerts"
+              - Sid: UseKeyForEncryptedTopic
+                Effect: Allow
+                Action:
+                  - kms:GenerateDataKey
+                  - kms:Decrypt
+                Resource:
+                  Fn::ImportValue: !Sub "${Project}-NotificationsKeyArn"
+              - Sid: WriteResultRecords
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-evidence-${AWS::AccountId}-${AWS::Region}/remediation-records/*"
+              - Sid: SendFailedInvocationsToDlq
+                Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !Sub "arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${Project}-remediation-dlq"
+
+  # ===========================================================================
+  # SSM Automation role - SSH remediation
+  # Can only revoke ingress on security groups tagged as project test resources.
+  # ===========================================================================
+  SsmSshRemediationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Project}-ssm-ssh-remediation-role"
+      Description: Assumed by SSM Automation to remove unrestricted SSH from tagged security groups.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ssm.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-execution/*"
+      Policies:
+        - PolicyName: RevokeSshOnTaggedGroupsOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: DescribeNoResourceLevelSupport
+                Effect: Allow
+                Action:
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSecurityGroupRules
+                Resource: "*"
+              - Sid: RevokeOnlyOnProjectTaggedGroups
+                Effect: Allow
+                Action: ec2:RevokeSecurityGroupIngress
+                Resource: !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:security-group/*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/Project: !Ref Project
+                    aws:ResourceTag/AutoRemediate: "true"
+              - Sid: AutomationScriptLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/${Project}/ssm-automation:*"
+              - Sid: AutomationScriptLogGroupLookup
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: "*"
+
+  # ===========================================================================
+  # SSM Automation role - S3 remediation
+  # Can only change Block Public Access on project target buckets.
+  # ===========================================================================
+  SsmS3RemediationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${Project}-ssm-s3-remediation-role"
+      Description: Assumed by SSM Automation to apply Block Public Access to project target buckets.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ssm.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:automation-execution/*"
+      Policies:
+        - PolicyName: BlockPublicAccessOnTargetBucketsOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ApplyAndVerifyBlockPublicAccess
+                Effect: Allow
+                Action:
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetBucketTagging
+                Resource: !Sub "arn:${AWS::Partition}:s3:::${Project}-target-*"
+              - Sid: AutomationScriptLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/${Project}/ssm-automation:*"
+              - Sid: AutomationScriptLogGroupLookup
+                Effect: Allow
+                Action: logs:DescribeLogGroups
+                Resource: "*"
+
+Outputs:
+  ConfigRecorderRoleArn:
+    Value: !GetAtt ConfigRecorderRole.Arn
+    Export:
+      Name: !Sub "${Project}-ConfigRecorderRoleArn"
+  RemediationOrchestratorRoleArn:
+    Value: !GetAtt RemediationOrchestratorRole.Arn
+    Export:
+      Name: !Sub "${Project}-RemediationOrchestratorRoleArn"
+  NotifierRoleArn:
+    Value: !GetAtt NotifierRole.Arn
+    Export:
+      Name: !Sub "${Project}-NotifierRoleArn"
+  SsmSshRemediationRoleArn:
+    Value: !GetAtt SsmSshRemediationRole.Arn
+    Export:
+      Name: !Sub "${Project}-SsmSshRemediationRoleArn"
+  SsmS3RemediationRoleArn:
+    Value: !GetAtt SsmS3RemediationRole.Arn
+    Export:
+      Name: !Sub "${Project}-SsmS3RemediationRoleArn"

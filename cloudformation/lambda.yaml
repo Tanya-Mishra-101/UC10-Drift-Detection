@@ -1,0 +1,259 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  UC10 Lambda functions - remediation orchestrator and notifier, their log
+  groups, a dead-letter queue for failed events, and CloudWatch alarms that
+  notify the administrator when the pipeline itself is unhealthy.
+
+Parameters:
+  Project:
+    Type: String
+    Default: uc10
+    AllowedPattern: "^[a-z0-9-]{2,12}$"
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, test, prod]
+  CodeS3Key:
+    Type: String
+    Description: S3 key of the Lambda zip in the artifacts bucket (set by deploy.sh; includes a content hash so code changes trigger an update).
+  DryRun:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: When true the orchestrator logs and notifies but does not start remediation.
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Dead-letter queue: events that failed after all retries land here instead
+  # of being lost. SQS-managed encryption at rest.
+  # ---------------------------------------------------------------------------
+  RemediationDlq:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${Project}-remediation-dlq"
+      MessageRetentionPeriod: 1209600   # 14 days
+      SqsManagedSseEnabled: true
+
+  RemediationDlqPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref RemediationDlq]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowProjectEventBridgeRulesOnly
+            Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sqs:SendMessage
+            Resource: !GetAtt RemediationDlq.Arn
+            Condition:
+              ArnLike:
+                aws:SourceArn: !Sub "arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:rule/${Project}-*"
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "sqs:*"
+            Resource: !GetAtt RemediationDlq.Arn
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ---------------------------------------------------------------------------
+  # Log groups created explicitly so they have a retention period and are
+  # removed with the stack (Lambda's auto-created groups never expire).
+  # ---------------------------------------------------------------------------
+  OrchestratorLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Project}-remediation-orchestrator"
+      RetentionInDays: !Ref LogRetentionDays
+
+  NotifierLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${Project}-notifier"
+      RetentionInDays: !Ref LogRetentionDays
+
+  # ---------------------------------------------------------------------------
+  # Functions. No credentials anywhere: boto3 uses the execution role through
+  # the default credential provider chain.
+  # ---------------------------------------------------------------------------
+  OrchestratorFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: OrchestratorLogGroup
+    Properties:
+      FunctionName: !Sub "${Project}-remediation-orchestrator"
+      Description: Validates NON_COMPLIANT events and starts the matching SSM Automation runbook.
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: remediation_handler.lambda_handler
+      MemorySize: 256
+      Timeout: 60
+      Role:
+        Fn::ImportValue: !Sub "${Project}-RemediationOrchestratorRoleArn"
+      Code:
+        S3Bucket:
+          Fn::ImportValue: !Sub "${Project}-ArtifactsBucketName"
+        S3Key: !Ref CodeS3Key
+      Environment:
+        Variables:
+          PROJECT: !Ref Project
+          ENVIRONMENT: !Ref Environment
+          DRY_RUN: !Ref DryRun
+          SNS_TOPIC_ARN:
+            Fn::ImportValue: !Sub "${Project}-AlertsTopicArn"
+          EVIDENCE_BUCKET:
+            Fn::ImportValue: !Sub "${Project}-EvidenceBucketName"
+          SSH_RULE_NAME:
+            Fn::ImportValue: !Sub "${Project}-RestrictedSshRuleName"
+          S3_RULE_NAME:
+            Fn::ImportValue: !Sub "${Project}-S3PublicReadRuleName"
+          SSH_DOCUMENT:
+            Fn::ImportValue: !Sub "${Project}-SshRemediationDocumentName"
+          S3_DOCUMENT:
+            Fn::ImportValue: !Sub "${Project}-S3RemediationDocumentName"
+          SSH_AUTOMATION_ROLE_ARN:
+            Fn::ImportValue: !Sub "${Project}-SsmSshRemediationRoleArn"
+          S3_AUTOMATION_ROLE_ARN:
+            Fn::ImportValue: !Sub "${Project}-SsmS3RemediationRoleArn"
+          LOG_LEVEL: INFO
+
+  NotifierFunction:
+    Type: AWS::Lambda::Function
+    DependsOn: NotifierLogGroup
+    Properties:
+      FunctionName: !Sub "${Project}-notifier"
+      Description: Reports SSM Automation outcomes and Config-verified compliance restoration.
+      Runtime: python3.12
+      Architectures: [arm64]
+      Handler: notification_handler.lambda_handler
+      MemorySize: 128
+      Timeout: 30
+      Role:
+        Fn::ImportValue: !Sub "${Project}-NotifierRoleArn"
+      Code:
+        S3Bucket:
+          Fn::ImportValue: !Sub "${Project}-ArtifactsBucketName"
+        S3Key: !Ref CodeS3Key
+      Environment:
+        Variables:
+          PROJECT: !Ref Project
+          ENVIRONMENT: !Ref Environment
+          SNS_TOPIC_ARN:
+            Fn::ImportValue: !Sub "${Project}-AlertsTopicArn"
+          EVIDENCE_BUCKET:
+            Fn::ImportValue: !Sub "${Project}-EvidenceBucketName"
+          LOG_LEVEL: INFO
+
+  # Asynchronous invocations (from EventBridge) are retried twice by Lambda;
+  # anything that still fails is sent to the DLQ.
+  OrchestratorAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref OrchestratorFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 3600
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt RemediationDlq.Arn
+
+  NotifierAsyncConfig:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref NotifierFunction
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 2
+      MaximumEventAgeInSeconds: 3600
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt RemediationDlq.Arn
+
+  # ---------------------------------------------------------------------------
+  # Health monitoring of the pipeline itself.
+  # ---------------------------------------------------------------------------
+  OrchestratorErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${Project}-orchestrator-errors"
+      AlarmDescription: The remediation orchestrator Lambda raised an unhandled error.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref OrchestratorFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Fn::ImportValue: !Sub "${Project}-AlertsTopicArn"
+
+  NotifierErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${Project}-notifier-errors"
+      AlarmDescription: The notifier Lambda raised an unhandled error.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref NotifierFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Fn::ImportValue: !Sub "${Project}-AlertsTopicArn"
+
+  DlqNotEmptyAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${Project}-dlq-not-empty"
+      AlarmDescription: At least one compliance event could not be processed and is waiting in the DLQ.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions:
+        - Name: QueueName
+          Value: !GetAtt RemediationDlq.QueueName
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Fn::ImportValue: !Sub "${Project}-AlertsTopicArn"
+
+Outputs:
+  OrchestratorFunctionArn:
+    Value: !GetAtt OrchestratorFunction.Arn
+    Export:
+      Name: !Sub "${Project}-OrchestratorFunctionArn"
+  OrchestratorFunctionName:
+    Value: !Ref OrchestratorFunction
+  NotifierFunctionArn:
+    Value: !GetAtt NotifierFunction.Arn
+    Export:
+      Name: !Sub "${Project}-NotifierFunctionArn"
+  NotifierFunctionName:
+    Value: !Ref NotifierFunction
+  RemediationDlqArn:
+    Value: !GetAtt RemediationDlq.Arn
+    Export:
+      Name: !Sub "${Project}-RemediationDlqArn"
+  RemediationDlqUrl:
+    Value: !Ref RemediationDlq

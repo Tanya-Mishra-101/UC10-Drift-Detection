@@ -1,0 +1,184 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  UC10 EventBridge routing - NON_COMPLIANT events to the orchestrator,
+  SSM Automation outcomes and "compliance restored" events to the notifier,
+  plus a scheduled retry sweep. Only the project's two rules and two runbooks
+  can trigger anything.
+
+Parameters:
+  Project:
+    Type: String
+    Default: uc10
+    AllowedPattern: "^[a-z0-9-]{2,12}$"
+  RemediationState:
+    Type: String
+    Default: ENABLED
+    AllowedValues: [ENABLED, DISABLED]
+    Description: >
+      Kill switch for automatic remediation. Set DISABLED (e.g. during the
+      drift-detection demo) so a manual change is not fixed before you inspect it.
+  SweepSchedule:
+    Type: String
+    Default: rate(6 hours)
+    Description: How often still-NON_COMPLIANT resources are retried.
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Rule 1: Config says a project resource became NON_COMPLIANT.
+  # ---------------------------------------------------------------------------
+  NonCompliantRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${Project}-config-noncompliant"
+      Description: NON_COMPLIANT results from the project's Config rules -> remediation orchestrator.
+      State: !Ref RemediationState
+      EventPattern:
+        source: [aws.config]
+        detail-type: [Config Rules Compliance Change]
+        detail:
+          messageType: [ComplianceChangeNotification]
+          configRuleName:
+            - Fn::ImportValue: !Sub "${Project}-RestrictedSshRuleName"
+            - Fn::ImportValue: !Sub "${Project}-S3PublicReadRuleName"
+          newEvaluationResult:
+            complianceType: [NON_COMPLIANT]
+      Targets:
+        - Id: orchestrator
+          Arn:
+            Fn::ImportValue: !Sub "${Project}-OrchestratorFunctionArn"
+          RetryPolicy:
+            MaximumRetryAttempts: 8
+            MaximumEventAgeInSeconds: 3600
+          DeadLetterConfig:
+            Arn:
+              Fn::ImportValue: !Sub "${Project}-RemediationDlqArn"
+
+  # ---------------------------------------------------------------------------
+  # Rule 2: a project resource went from NON_COMPLIANT back to COMPLIANT.
+  # This is the independent, Config-verified confirmation of the fix.
+  # ---------------------------------------------------------------------------
+  ComplianceRestoredRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${Project}-config-compliance-restored"
+      Description: NON_COMPLIANT -> COMPLIANT transitions -> notifier.
+      State: ENABLED
+      EventPattern:
+        source: [aws.config]
+        detail-type: [Config Rules Compliance Change]
+        detail:
+          messageType: [ComplianceChangeNotification]
+          configRuleName:
+            - Fn::ImportValue: !Sub "${Project}-RestrictedSshRuleName"
+            - Fn::ImportValue: !Sub "${Project}-S3PublicReadRuleName"
+          newEvaluationResult:
+            complianceType: [COMPLIANT]
+          oldEvaluationResult:
+            complianceType: [NON_COMPLIANT]
+      Targets:
+        - Id: notifier
+          Arn:
+            Fn::ImportValue: !Sub "${Project}-NotifierFunctionArn"
+          RetryPolicy:
+            MaximumRetryAttempts: 8
+            MaximumEventAgeInSeconds: 3600
+          DeadLetterConfig:
+            Arn:
+              Fn::ImportValue: !Sub "${Project}-RemediationDlqArn"
+
+  # ---------------------------------------------------------------------------
+  # Rule 3: an execution of one of our runbooks finished (any final status).
+  # ---------------------------------------------------------------------------
+  AutomationStatusRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${Project}-ssm-automation-status"
+      Description: Final status of project remediation runbooks -> notifier.
+      State: ENABLED
+      EventPattern:
+        source: [aws.ssm]
+        detail-type: [EC2 Automation Execution Status-change Notification]
+        detail:
+          Definition:
+            - Fn::ImportValue: !Sub "${Project}-SshRemediationDocumentName"
+            - Fn::ImportValue: !Sub "${Project}-S3RemediationDocumentName"
+          Status: [Success, Failed, TimedOut, Cancelled]
+      Targets:
+        - Id: notifier
+          Arn:
+            Fn::ImportValue: !Sub "${Project}-NotifierFunctionArn"
+          RetryPolicy:
+            MaximumRetryAttempts: 8
+            MaximumEventAgeInSeconds: 3600
+          DeadLetterConfig:
+            Arn:
+              Fn::ImportValue: !Sub "${Project}-RemediationDlqArn"
+
+  # ---------------------------------------------------------------------------
+  # Rule 4: scheduled retry sweep. Config only emits an event when compliance
+  # CHANGES, so a resource whose remediation failed would otherwise never be
+  # retried. The sweep re-processes resources that are still NON_COMPLIANT.
+  # ---------------------------------------------------------------------------
+  RetrySweepRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${Project}-retry-sweep"
+      Description: Periodically retries remediation for resources still NON_COMPLIANT.
+      State: !Ref RemediationState
+      ScheduleExpression: !Ref SweepSchedule
+      Targets:
+        - Id: orchestrator-sweep
+          Arn:
+            Fn::ImportValue: !Sub "${Project}-OrchestratorFunctionArn"
+          Input: '{"action": "sweep"}'
+
+  # ---------------------------------------------------------------------------
+  # Resource-based permissions: each rule may invoke only its own target.
+  # ---------------------------------------------------------------------------
+  NonCompliantInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::ImportValue: !Sub "${Project}-OrchestratorFunctionArn"
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt NonCompliantRule.Arn
+
+  SweepInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::ImportValue: !Sub "${Project}-OrchestratorFunctionArn"
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt RetrySweepRule.Arn
+
+  RestoredInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::ImportValue: !Sub "${Project}-NotifierFunctionArn"
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ComplianceRestoredRule.Arn
+
+  AutomationStatusInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName:
+        Fn::ImportValue: !Sub "${Project}-NotifierFunctionArn"
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt AutomationStatusRule.Arn
+
+Outputs:
+  NonCompliantRuleName:
+    Value: !Ref NonCompliantRule
+  ComplianceRestoredRuleName:
+    Value: !Ref ComplianceRestoredRule
+  AutomationStatusRuleName:
+    Value: !Ref AutomationStatusRule
+  RetrySweepRuleName:
+    Value: !Ref RetrySweepRule
+  RemediationState:
+    Value: !Ref RemediationState

@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  UC10 AWS Config - delivery bucket, configuration recorder (security groups and
+  S3 buckets only, to keep cost low), delivery channel and two AWS-managed rules
+  scoped to resources tagged AutoRemediate=true.
+
+Parameters:
+  Project:
+    Type: String
+    Default: uc10
+    AllowedPattern: "^[a-z0-9-]{2,12}$"
+  ScopeTagKey:
+    Type: String
+    Default: AutoRemediate
+    Description: Only resources with this tag are evaluated by the project's rules.
+  ScopeTagValue:
+    Type: String
+    Default: "true"
+  SnapshotFrequency:
+    Type: String
+    Default: TwentyFour_Hours
+    AllowedValues: [One_Hour, Three_Hours, Six_Hours, Twelve_Hours, TwentyFour_Hours]
+  RecordRetentionDays:
+    Type: Number
+    Default: 90
+    MinValue: 1
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Delivery bucket: configuration history files and periodic snapshots.
+  # ---------------------------------------------------------------------------
+  ConfigBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "${Project}-config-${AWS::AccountId}-${AWS::Region}"
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireConfigHistory
+            Status: Enabled
+            ExpirationInDays: !Ref RecordRetentionDays
+
+  # Standard AWS Config delivery policy, restricted to this account
+  # (aws:SourceAccount prevents the "confused deputy" problem).
+  ConfigBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ConfigBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AWSConfigBucketPermissionsCheck
+            Effect: Allow
+            Principal:
+              Service: config.amazonaws.com
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt ConfigBucket.Arn
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+          - Sid: AWSConfigBucketExistenceCheck
+            Effect: Allow
+            Principal:
+              Service: config.amazonaws.com
+            Action: s3:ListBucket
+            Resource: !GetAtt ConfigBucket.Arn
+            Condition:
+              StringEquals:
+                AWS:SourceAccount: !Ref AWS::AccountId
+          - Sid: AWSConfigBucketDelivery
+            Effect: Allow
+            Principal:
+              Service: config.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub "${ConfigBucket.Arn}/AWSLogs/${AWS::AccountId}/Config/*"
+            Condition:
+              StringEquals:
+                s3:x-amz-acl: bucket-owner-full-control
+                AWS:SourceAccount: !Ref AWS::AccountId
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt ConfigBucket.Arn
+              - !Sub "${ConfigBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ---------------------------------------------------------------------------
+  # Recorder: records only the two resource types our rules evaluate.
+  # Recording everything would multiply configuration-item charges.
+  # NOTE: only ONE recorder is allowed per account per region.
+  # ---------------------------------------------------------------------------
+  ConfigRecorder:
+    Type: AWS::Config::ConfigurationRecorder
+    Properties:
+      Name: !Sub "${Project}-recorder"
+      RoleARN:
+        Fn::ImportValue: !Sub "${Project}-ConfigRecorderRoleArn"
+      RecordingGroup:
+        AllSupported: false
+        IncludeGlobalResourceTypes: false
+        RecordingStrategy:
+          UseOnly: INCLUSION_BY_RESOURCE_TYPES
+        ResourceTypes:
+          - AWS::EC2::SecurityGroup
+          - AWS::S3::Bucket
+
+  DeliveryChannel:
+    Type: AWS::Config::DeliveryChannel
+    DependsOn: ConfigBucketPolicy
+    Properties:
+      Name: !Sub "${Project}-delivery-channel"
+      S3BucketName: !Ref ConfigBucket
+      ConfigSnapshotDeliveryProperties:
+        DeliveryFrequency: !Ref SnapshotFrequency
+
+  # ---------------------------------------------------------------------------
+  # Managed rule 1: restricted-ssh
+  # Identifier INCOMING_SSH_DISABLED - NON_COMPLIANT when a security group
+  # allows inbound TCP 22 from 0.0.0.0/0 or ::/0.
+  # ---------------------------------------------------------------------------
+  RestrictedSshRule:
+    Type: AWS::Config::ConfigRule
+    DependsOn: [ConfigRecorder, DeliveryChannel]
+    Properties:
+      ConfigRuleName: !Sub "${Project}-restricted-ssh"
+      Description: Security groups must not allow SSH (TCP 22) from 0.0.0.0/0 or ::/0.
+      Scope:
+        TagKey: !Ref ScopeTagKey
+        TagValue: !Ref ScopeTagValue
+      Source:
+        Owner: AWS
+        SourceIdentifier: INCOMING_SSH_DISABLED
+
+  # ---------------------------------------------------------------------------
+  # Managed rule 2: s3-bucket-public-read-prohibited
+  # Identifier S3_BUCKET_PUBLIC_READ_PROHIBITED - NON_COMPLIANT when Block
+  # Public Access settings, bucket policy or ACLs allow public read.
+  # ---------------------------------------------------------------------------
+  S3PublicReadRule:
+    Type: AWS::Config::ConfigRule
+    DependsOn: [ConfigRecorder, DeliveryChannel]
+    Properties:
+      ConfigRuleName: !Sub "${Project}-s3-bucket-public-read-prohibited"
+      Description: S3 buckets must not allow public read access.
+      Scope:
+        TagKey: !Ref ScopeTagKey
+        TagValue: !Ref ScopeTagValue
+      Source:
+        Owner: AWS
+        SourceIdentifier: S3_BUCKET_PUBLIC_READ_PROHIBITED
+
+Outputs:
+  ConfigBucketName:
+    Value: !Ref ConfigBucket
+    Export:
+      Name: !Sub "${Project}-ConfigBucketName"
+  ConfigRecorderName:
+    Value: !Ref ConfigRecorder
+    Export:
+      Name: !Sub "${Project}-ConfigRecorderName"
+  RestrictedSshRuleName:
+    Value: !Ref RestrictedSshRule
+    Export:
+      Name: !Sub "${Project}-RestrictedSshRuleName"
+  S3PublicReadRuleName:
+    Value: !Ref S3PublicReadRule
+    Export:
+      Name: !Sub "${Project}-S3PublicReadRuleName"
