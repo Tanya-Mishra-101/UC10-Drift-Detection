@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1040" viewBox="0 0 1600 1040" font-family="DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#37474f"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#c62828"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="1040" fill="#ffffff"/>
+  <text x="40" y="52" font-size="30" font-weight="bold" fill="#1a237e">UC10 - Drift Detection &amp; Automated Compliance Remediation</text>
+  <text x="40" y="84" font-size="17" fill="#546e7a">Event-driven architecture, single AWS account, region ap-south-1 (Mumbai). Numbers show the order of the remediation flow.</text>
+
+  <!-- account boundary -->
+  <rect x="20" y="110" width="1560" height="840" rx="18" fill="none" stroke="#90a4ae" stroke-width="2" stroke-dasharray="10 6"/>
+  <text x="40" y="138" font-size="16" fill="#607d8b">AWS account (deployed by CloudFormation from scripts/deploy.sh, run in AWS CloudShell as an IAM Identity Center user)</text>
+
+  <!-- CloudFormation column -->
+  <rect x="50" y="165" width="300" height="300" rx="12" fill="#fff3e0" stroke="#ef6c00" stroke-width="2"/>
+  <text x="200" y="198" font-size="20" font-weight="bold" fill="#e65100" text-anchor="middle">AWS CloudFormation</text>
+  <text x="200" y="224" font-size="14" fill="#6d4c41" text-anchor="middle">8 stacks: foundation, sns, iam,</text>
+  <text x="200" y="244" font-size="14" fill="#6d4c41" text-anchor="middle">target, config, ssm, lambda, eventbridge</text>
+  <rect x="75" y="268" width="250" height="80" rx="8" fill="#ffffff" stroke="#ef6c00"/>
+  <text x="200" y="298" font-size="15" font-weight="bold" fill="#e65100" text-anchor="middle">Drift detection</text>
+  <text x="200" y="320" font-size="13" fill="#6d4c41" text-anchor="middle">expected (template) vs actual</text>
+  <text x="200" y="338" font-size="13" fill="#6d4c41" text-anchor="middle">-&gt; reports/drift-report.md</text>
+  <text x="200" y="385" font-size="13" fill="#6d4c41" text-anchor="middle">Answers: "does it still match</text>
+  <text x="200" y="403" font-size="13" fill="#6d4c41" text-anchor="middle">its template?" (on demand)</text>
+
+  <!-- Target resources -->
+  <rect x="50" y="520" width="300" height="230" rx="12" fill="#eceff1" stroke="#455a64" stroke-width="2"/>
+  <text x="200" y="553" font-size="20" font-weight="bold" fill="#263238" text-anchor="middle">Target test resources</text>
+  <text x="200" y="578" font-size="13" fill="#455a64" text-anchor="middle">tags: Project=uc10, AutoRemediate=true</text>
+  <rect x="75" y="595" width="250" height="60" rx="8" fill="#fff" stroke="#455a64"/>
+  <text x="200" y="621" font-size="15" font-weight="bold" fill="#263238" text-anchor="middle">Security group</text>
+  <text x="200" y="641" font-size="12" fill="#455a64" text-anchor="middle">isolated VPC, no instances</text>
+  <rect x="75" y="670" width="250" height="60" rx="8" fill="#fff" stroke="#455a64"/>
+  <text x="200" y="696" font-size="15" font-weight="bold" fill="#263238" text-anchor="middle">S3 bucket (empty)</text>
+  <text x="200" y="716" font-size="12" fill="#455a64" text-anchor="middle">uc10-target-&lt;acct&gt;-&lt;region&gt;</text>
+
+  <!-- Engineer -->
+  <rect x="50" y="800" width="300" height="110" rx="12" fill="#fce4ec" stroke="#ad1457" stroke-width="2"/>
+  <text x="200" y="838" font-size="18" font-weight="bold" fill="#880e4f" text-anchor="middle">Engineer / demo script</text>
+  <text x="200" y="864" font-size="13" fill="#880e4f" text-anchor="middle">manual console change (drift) or</text>
+  <text x="200" y="884" font-size="13" fill="#880e4f" text-anchor="middle">controlled violation (introduce_violation.sh)</text>
+  <line x1="200" y1="800" x2="200" y2="755" stroke="#c62828" stroke-width="3" marker-end="url(#r)"/>
+  <line x1="200" y1="520" x2="200" y2="470" stroke="#ef6c00" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+  <text x="212" y="500" font-size="12" fill="#e65100">compares</text>
+
+  <!-- AWS Config -->
+  <rect x="440" y="520" width="300" height="230" rx="12" fill="#ede7f6" stroke="#5e35b1" stroke-width="2"/>
+  <text x="590" y="553" font-size="20" font-weight="bold" fill="#4527a0" text-anchor="middle">AWS Config</text>
+  <text x="590" y="580" font-size="13" fill="#4527a0" text-anchor="middle">recorder: SG + S3 bucket only</text>
+  <rect x="460" y="597" width="260" height="56" rx="8" fill="#fff" stroke="#5e35b1"/>
+  <text x="590" y="620" font-size="14" font-weight="bold" fill="#4527a0" text-anchor="middle">restricted-ssh</text>
+  <text x="590" y="640" font-size="12" fill="#4527a0" text-anchor="middle">INCOMING_SSH_DISABLED</text>
+  <rect x="460" y="665" width="260" height="56" rx="8" fill="#fff" stroke="#5e35b1"/>
+  <text x="590" y="688" font-size="12.5" font-weight="bold" fill="#4527a0" text-anchor="middle">s3-bucket-public-read-prohibited</text>
+  <text x="590" y="708" font-size="12" fill="#4527a0" text-anchor="middle">S3_BUCKET_PUBLIC_READ_PROHIBITED</text>
+  <line x1="350" y1="635" x2="435" y2="635" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="358" y="622" font-size="15" font-weight="bold" fill="#37474f">1 record</text>
+
+  <!-- S3 buckets -->
+  <rect x="440" y="800" width="300" height="110" rx="12" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
+  <text x="590" y="836" font-size="18" font-weight="bold" fill="#1b5e20" text-anchor="middle">Amazon S3</text>
+  <text x="590" y="860" font-size="13" fill="#1b5e20" text-anchor="middle">config history + snapshots,</text>
+  <text x="590" y="880" font-size="13" fill="#1b5e20" text-anchor="middle">remediation records, Lambda code</text>
+  <line x1="590" y1="750" x2="590" y2="795" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+  <text x="600" y="780" font-size="12" fill="#37474f">delivery channel</text>
+
+  <!-- EventBridge -->
+  <rect x="830" y="520" width="300" height="230" rx="12" fill="#fce4ec" stroke="#c2185b" stroke-width="2"/>
+  <text x="980" y="553" font-size="20" font-weight="bold" fill="#880e4f" text-anchor="middle">Amazon EventBridge</text>
+  <text x="980" y="585" font-size="13" fill="#880e4f" text-anchor="middle">R1 NON_COMPLIANT -&gt; orchestrator</text>
+  <text x="980" y="610" font-size="13" fill="#880e4f" text-anchor="middle">R2 SSM final status -&gt; notifier</text>
+  <text x="980" y="635" font-size="13" fill="#880e4f" text-anchor="middle">R3 back to COMPLIANT -&gt; notifier</text>
+  <text x="980" y="660" font-size="13" fill="#880e4f" text-anchor="middle">R4 schedule: retry sweep</text>
+  <text x="980" y="695" font-size="12" fill="#880e4f" text-anchor="middle">filters on our 2 rules / 2 runbooks only</text>
+  <text x="980" y="715" font-size="12" fill="#880e4f" text-anchor="middle">retry policy + SQS dead-letter queue</text>
+  <line x1="740" y1="620" x2="825" y2="620" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="748" y="607" font-size="15" font-weight="bold" fill="#37474f">2 event</text>
+
+  <!-- Orchestrator Lambda -->
+  <rect x="830" y="165" width="300" height="300" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
+  <text x="980" y="198" font-size="20" font-weight="bold" fill="#e65100" text-anchor="middle">Lambda: orchestrator</text>
+  <text x="980" y="230" font-size="13" fill="#5d4037" text-anchor="middle">parse event (rule, resource, type)</text>
+  <text x="980" y="254" font-size="13" fill="#5d4037" text-anchor="middle">eligibility: rule, type, ID pattern,</text>
+  <text x="980" y="274" font-size="13" fill="#5d4037" text-anchor="middle">LIVE tags Project + AutoRemediate</text>
+  <text x="980" y="298" font-size="13" fill="#5d4037" text-anchor="middle">dedupe: event marker in S3 +</text>
+  <text x="980" y="318" font-size="13" fill="#5d4037" text-anchor="middle">in-progress SSM run check</text>
+  <text x="980" y="342" font-size="13" fill="#5d4037" text-anchor="middle">StartAutomationExecution</text>
+  <text x="980" y="366" font-size="13" fill="#5d4037" text-anchor="middle">record to S3, alerts to SNS</text>
+  <text x="980" y="398" font-size="12" fill="#5d4037" text-anchor="middle">Python 3.12, boto3, own IAM role</text>
+  <text x="980" y="418" font-size="12" fill="#5d4037" text-anchor="middle">logs -&gt; CloudWatch (JSON)</text>
+  <line x1="980" y1="520" x2="980" y2="470" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="992" y="500" font-size="15" font-weight="bold" fill="#37474f">3 invoke</text>
+
+  <!-- SSM -->
+  <rect x="440" y="165" width="300" height="300" rx="12" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+  <text x="590" y="198" font-size="20" font-weight="bold" fill="#0d47a1" text-anchor="middle">Systems Manager</text>
+  <text x="590" y="222" font-size="16" font-weight="bold" fill="#0d47a1" text-anchor="middle">Automation runbooks</text>
+  <rect x="460" y="240" width="260" height="90" rx="8" fill="#fff" stroke="#1565c0"/>
+  <text x="590" y="264" font-size="14" font-weight="bold" fill="#0d47a1" text-anchor="middle">remediate-unrestricted-ssh</text>
+  <text x="590" y="286" font-size="12" fill="#0d47a1" text-anchor="middle">revoke ONLY 22 from 0.0.0.0/0, ::/0</text>
+  <text x="590" y="306" font-size="12" fill="#0d47a1" text-anchor="middle">verify; wide ranges -&gt; manual review</text>
+  <rect x="460" y="345" width="260" height="90" rx="8" fill="#fff" stroke="#1565c0"/>
+  <text x="590" y="369" font-size="14" font-weight="bold" fill="#0d47a1" text-anchor="middle">remediate-public-s3</text>
+  <text x="590" y="391" font-size="12" fill="#0d47a1" text-anchor="middle">enable 4 Block Public Access settings</text>
+  <text x="590" y="411" font-size="12" fill="#0d47a1" text-anchor="middle">on ONE tagged bucket, then verify</text>
+  <line x1="830" y1="315" x2="745" y2="315" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="752" y="302" font-size="15" font-weight="bold" fill="#37474f">4 start</text>
+  <path d="M440 330 L395 330 L395 600 L355 600" fill="none" stroke="#1565c0" stroke-width="3" marker-end="url(#a)"/>
+  <text x="300" y="500" font-size="15" font-weight="bold" fill="#0d47a1" transform="rotate(-90 405 470)">5 fix (scoped IAM role)</text>
+
+  <!-- Notifier -->
+  <rect x="1220" y="520" width="320" height="230" rx="12" fill="#fff8e1" stroke="#f9a825" stroke-width="2"/>
+  <text x="1380" y="553" font-size="20" font-weight="bold" fill="#e65100" text-anchor="middle">Lambda: notifier</text>
+  <text x="1380" y="585" font-size="13" fill="#5d4037" text-anchor="middle">reads SSM execution details</text>
+  <text x="1380" y="609" font-size="13" fill="#5d4037" text-anchor="middle">success / failure / manual review</text>
+  <text x="1380" y="633" font-size="13" fill="#5d4037" text-anchor="middle">"compliance restored" (Config-verified)</text>
+  <text x="1380" y="657" font-size="13" fill="#5d4037" text-anchor="middle">result records -&gt; S3</text>
+  <line x1="1130" y1="635" x2="1215" y2="635" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="1138" y="622" font-size="15" font-weight="bold" fill="#37474f">6 status</text>
+
+  <!-- SNS -->
+  <rect x="1220" y="165" width="320" height="170" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="2"/>
+  <text x="1380" y="200" font-size="20" font-weight="bold" fill="#004d40" text-anchor="middle">Amazon SNS</text>
+  <text x="1380" y="226" font-size="13" fill="#004d40" text-anchor="middle">KMS-encrypted topic, TLS-only policy</text>
+  <text x="1380" y="252" font-size="13" fill="#004d40" text-anchor="middle">e-mail: detected, initiated,</text>
+  <text x="1380" y="272" font-size="13" fill="#004d40" text-anchor="middle">succeeded / failed, restored,</text>
+  <text x="1380" y="292" font-size="13" fill="#004d40" text-anchor="middle">pipeline health alarms</text>
+  <line x1="1380" y1="520" x2="1380" y2="340" stroke="#37474f" stroke-width="2.5" marker-end="url(#a)"/>
+  <text x="1392" y="440" font-size="15" font-weight="bold" fill="#37474f">7 alert</text>
+  <line x1="1130" y1="250" x2="1215" y2="250" stroke="#37474f" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- CloudWatch -->
+  <rect x="1220" y="380" width="320" height="95" rx="12" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+  <text x="1380" y="412" font-size="18" font-weight="bold" fill="#4a148c" text-anchor="middle">CloudWatch</text>
+  <text x="1380" y="436" font-size="13" fill="#4a148c" text-anchor="middle">Lambda + runbook logs (14 days)</text>
+  <text x="1380" y="456" font-size="13" fill="#4a148c" text-anchor="middle">alarms: Lambda errors, DLQ not empty</text>
+
+  <!-- IAM -->
+  <rect x="830" y="800" width="710" height="110" rx="12" fill="#ffebee" stroke="#b71c1c" stroke-width="2"/>
+  <text x="1185" y="834" font-size="18" font-weight="bold" fill="#b71c1c" text-anchor="middle">AWS IAM - one least-privilege role per component</text>
+  <text x="1185" y="860" font-size="13" fill="#b71c1c" text-anchor="middle">config-recorder | remediation-orchestrator | notifier | ssm-ssh-remediation | ssm-s3-remediation</text>
+  <text x="1185" y="884" font-size="12" fill="#b71c1c" text-anchor="middle">SSM roles limited by tag condition / bucket-name ARN; no access keys anywhere (boto3 credential chain)</text>
+
+  <text x="40" y="990" font-size="15" fill="#37474f">8. AWS Config re-evaluates the fixed resource -&gt; COMPLIANT -&gt; EventBridge R3 -&gt; notifier -&gt; "Compliance restored" e-mail (independent verification).</text>
+  <text x="40" y="1016" font-size="15" fill="#37474f">Failure path: runbook fails -&gt; "FAILED / manual review" e-mail; resource stays NON_COMPLIANT and is retried by the scheduled sweep (R4).</text>
+</svg>
